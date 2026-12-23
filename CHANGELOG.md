@@ -4,6 +4,11 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-odin 0.2.0] - 2026-12-22
+
+### Removed
+- r5-odin: all git handling. The guard no longer blocks `git` or `gh` commands, and the rules, the `odin-mode` skill and the `odin-coder` agent no longer say anything about commits or pull requests. The plugin only deals with Odin code and tools.
+
 ## [r5-odin 0.1.7] - 2026-11-13
 
 ### Fixed
