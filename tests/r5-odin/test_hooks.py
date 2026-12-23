@@ -51,67 +51,8 @@ def edit(path, old, new):
     return {"tool_name": "Edit", "tool_input": {"file_path": path, "old_string": old, "new_string": new}}
 
 
-for name, cmd, want in [
-    ("git status", "git status", "allow"),
-    ("git log grep", "git log --grep commit", "allow"),
-    ("echo quoted", 'echo "git commit"', "allow"),
-    ("git commit", "git commit -m x", "deny"),
-    ("git push", "git push origin main", "deny"),
-    ("chained merge", "cd x && git merge main", "deny"),
-    ("git -C commit", "git -C . commit -am x", "deny"),
-    ("subshell push", "(git push)", "deny"),
-    ("env", "env git commit -m x", "deny"),
-    ("command", "command git commit -m x", "deny"),
-    ("assignment", "GIT_DIR=.git git commit -m x", "deny"),
-    ("sudo", "sudo git push", "deny"),
-    ("time", "time git push", "deny"),
-    ("bang", "! git push", "deny"),
-    ("xargs", "xargs git push", "deny"),
-    ("eval escaped", "eval git\\ push", "deny"),
-    ("eval ansi newline", "eval $'true\\ngit commit -m x'", "deny"),
-    ("sh -c", "sh -c 'git commit -m x'", "deny"),
-    ("here-string", 'bash <<< "git push"', "deny"),
-    ("quoted git", '"git" commit', "deny"),
-    ("quoted sub", "git 'commit'", "deny"),
-    ("escaped git", "g\\it push", "deny"),
-    ("alias commit", "git -c alias.ci=commit ci -m x", "deny"),
-    ("quoted -c value", 'git -c "a=b c" push', "deny"),
-    ("-P flag", "git -P push", "deny"),
-    ("git-dir", "git --git-dir .git commit", "deny"),
-    ("work-tree", "git --work-tree . push", "deny"),
-    ("brace group", "{ git push; }", "deny"),
-    ("if then", "if true; then git push; fi", "deny"),
-    ("full path", "/usr/bin/git commit", "deny"),
-    ("echo word", "echo git push", "allow"),
-    ("grep word", "grep -r 'git commit' .", "allow"),
-    ("git diff", "git diff --stat", "allow"),
-    ("git -c harmless", "git -c core.pager=cat log", "allow"),
-    ("pull", "git pull", "deny"),
-    ("pull rebase", "git pull --rebase origin main", "deny"),
-    ("rebase", "git rebase main", "deny"),
-    ("cherry-pick", "git cherry-pick abc", "deny"),
-    ("revert", "git revert HEAD", "deny"),
-    ("am", "git am x.patch", "deny"),
-    ("gh pr merge", "gh pr merge 3 --squash", "deny"),
-    ("gh pr create", "gh pr create --fill", "allow"),
-    ("sudo gh pr merge", "sudo gh pr merge 3", "deny"),
-    ("gh pr view", "gh pr view 3", "allow"),
-    ("gh pr list", "gh pr list", "allow"),
-    ("git log", "git log --oneline", "allow"),
-    ("git fetch", "git fetch origin", "allow"),
-    ("quoted separator", 'echo "run this; git push"', "allow"),
-    ("quoted pipe", "grep -r 'a|git commit' .", "allow"),
-    ("single-quoted backtick", "echo 'use `git commit` here'", "allow"),
-    ("quoted heredoc text", "cat <<'EOF'\n`git commit`\ngit push\nEOF", "allow"),
-    ("dash heredoc text", 'cat <<-"EOF"\n\tgit push\n\tEOF', "allow"),
-    ("command after heredoc", "cat <<'EOF'\ntext\nEOF\ngit commit -m x", "deny"),
-    ("unquoted heredoc substitution", "cat <<EOF\n$(git push)\nEOF", "deny"),
-    ("substitution in double quotes", 'echo "$(git push)"', "deny"),
-    ("backtick in double quotes", 'echo "`git commit -m x`"', "deny"),
-    ("and chain", "echo hi && git push", "deny"),
-    ("commit with message", 'git commit -m "fix: a; b"', "deny"),
-]:
-    expect("bash: " + name, decision(bash(cmd)), want)
+for cmd in ("git commit -m x", "git push origin main", "git pull", "gh pr merge 3"):
+    expect("bash: allowed in odin project: " + cmd, decision(bash(cmd)), "allow")
 
 for name, tool_input, want in [
     ("sonnet", {"model": "sonnet"}, "allow"),
@@ -177,11 +118,6 @@ with tempfile.TemporaryDirectory() as odin_dir,tempfile.TemporaryDirectory() as 
     expect("start: odin project injects rules", code == 0 and "r5-odin core rules" in ctx, True)
     code, out = run(START, {"cwd": empty_dir})
     expect("start: non-odin dir is silent", (code, out.strip()), (0, ""))
-
-with tempfile.TemporaryDirectory() as plain:
-    expect("scope: git commit allowed outside odin projects", decision(bash("git commit -m x", plain)), "allow")
-    expect("scope: git push allowed outside odin projects", decision(bash("git push origin main", plain)), "allow")
-    expect("scope: git commit denied in odin projects", decision(bash("git commit -m x")), "deny")
 
 for name, raw in [
     ("empty stdin", ""),
