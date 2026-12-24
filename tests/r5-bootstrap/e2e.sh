@@ -1,3 +1,4 @@
+#!/usr/bin/env sh
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 skill=$here/../../plugins/r5-bootstrap/skills/r5-bootstrap
@@ -103,7 +104,7 @@ mise x -- knope prepare-release > /dev/null
 echo "ok   pre-release flow"
 
 mise tasks add fmt --description x -- touch fmt-ran > /dev/null
-mise tasks add changelog --description x -- sh -c 'GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null)}" knope changelog "$@"' _ > /dev/null
+mise tasks add changelog --description x -- sh -c 'GITHUB_TOKEN="${GITHUB_TOKEN:-offline-e2e}" knope changelog "$@"' _ > /dev/null
 mise tasks add release:publish --description x -- knope release > /dev/null
 mkdir rel && cd rel && git init -q -b trunk && git config user.email t@example.com && git config user.name t
 cp ../mise.toml ../mise.lock . && mise trust -q
@@ -182,3 +183,33 @@ for f in "$skill"/templates/workflows/*.yml; do
 done
 (cd lint && git init -q && mise x github:rhysd/actionlint -- actionlint) || fail "actionlint on rendered workflows"
 echo "ok   actionlint"
+
+# Offline smoke test for label-pr.sh with a fake gh first on PATH (no network, no credentials).
+cd "$work" && mkdir -p label/bin && cd label
+cp "$skill/templates/scripts/label-pr.sh" .
+cat > bin/gh <<'GH'
+#!/bin/sh
+printf '%s\n' "$*" >> "$GH_LOG"
+case "$1 $2" in
+  "pr view") printf '%s\n' $FAKE_LABELS ;;
+esac
+exit 0
+GH
+chmod +x bin/gh
+label_case() {
+  : > gh.log
+  GH_LOG="$PWD/gh.log" FAKE_LABELS="$4" PATH="$PWD/bin:$PATH" TITLE="$2" PR=7 sh label-pr.sh || fail "label-pr.sh runs: $1"
+  got=$(tr '\n' '|' < gh.log)
+  [ "$got" = "$3" ] || fail "label-pr.sh $1: got [$got] want [$3]"
+  echo "ok   label-pr.sh $1"
+}
+label_case "adds the title type and drops the old type label" "fix(api): handle nil" \
+  "label create fix|pr view 7 --json labels --jq .labels[].name|pr edit 7 --remove-label feat|pr edit 7 --add-label fix|" \
+  "feat bug"
+label_case "keeps the matching label and ignores non-type labels" "feat(api)!: new" \
+  "label create feat|pr view 7 --json labels --jq .labels[].name|pr edit 7 --add-label feat|" \
+  "feat bug"
+label_case "does nothing for a title without a known type" "WIP: stuff" "" ""
+label_case "adds keep-open on the prepare-release PR" "chore: prepare release" \
+  "label create chore|pr view 7 --json labels --jq .labels[].name|pr edit 7 --add-label chore|label create keep-open|pr edit 7 --add-label keep-open|" \
+  ""
