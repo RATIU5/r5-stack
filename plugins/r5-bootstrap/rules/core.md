@@ -1,6 +1,6 @@
 # r5-bootstrap core rules
 Models: Haiku for reading, research, summarizing. Sonnet for almost all coding and other work. Opus only for the hardest problems. Never Fable, in any role.
-No AI-written comments. The human writes them.
+No AI-written comments. The human writes them. In an Odin project, the guard hook decides the one exception, `// TODO_UPDATE_COMMENT: <reason>`.
 Never commit, push or merge on your own, and never ask whether to commit. Commit only when I tell you to, then do it without asking for confirmation.
 Never merge a PR. Open a PR only when I call skill r5-util:pr, as a draft. Edit an existing PR only with my permission.
 Smallest diff. No unrelated cleanup, no single-use abstractions, no architecture I did not ask for. In new projects, ask for my API sketch first.

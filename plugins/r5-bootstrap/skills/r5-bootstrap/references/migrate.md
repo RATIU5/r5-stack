@@ -2,6 +2,21 @@
 
 One flow for a new repo, a repo with part of the stack, and a repo set up by an earlier run. The end state is the same: every part of the audit table complete or `skipped (reason)`.
 
+## Audit parts
+| Part | Present when |
+|---|---|
+| Source and toolchain | a language manifest or source files; `mise.toml` |
+| `.gitignore` | allowlist form (`*` first, then `!` lines) |
+| README, LICENSE | `README*`, `LICENSE*` exist; LICENSE only when the user names one |
+| CODEOWNERS | `.github/CODEOWNERS` |
+| `.editorconfig` | file exists |
+| `SECURITY.md` | exists; offer only for a public repo |
+| Renovate | `renovate.json`; add only when the user says yes. An existing Dependabot config counts as `different` |
+| Workflow doc | `docs/WORKFLOW.md`, and `AGENTS.md` or `CLAUDE.md` points to it |
+| Commit and PR checks | `cog.toml`, `scripts/lint-commit.sh`, `scripts/check-changeset.sh`, a working commit-msg hook, `pr-title` and `changeset` jobs |
+| Release | `knope.toml`, `release.yml`, `prepare-release.yml`; changelog-only: `knope.toml` with a `changelog` workflow |
+| Housekeeping | `label-pr.yml`, `stale.yml` |
+
 ## Mode
 - Nothing exists: set up every part (`SKILL.md` Set up).
 - Some parts exist or are incomplete: migrate.
@@ -11,7 +26,7 @@ One flow for a new repo, a repo with part of the stack, and a repo set up by an 
 Run in bash. `T` is this skill's `templates/` folder.
 ```
 T=<skill dir>/templates; B=<branch>; O=<owner>; R=<repo>
-render() { sed -E "s/@SHA//; s/BRANCH/$B/g; s/OWNER/$O/g; s/REPO([^A-Z]|\$)/$R\\1/g" "$1"; }
+render() { sed -E "s/@SHA//; s/BRANCH/$B/g; s/OWNER/$O/g; s/REPO([^A-Z]|$)/$R\\1/g" "$1"; }
 diff <(sed -E 's/@[0-9a-f]{40}//' .github/workflows/ci.yml) <(render $T/workflows/ci.yml)
 ```
 Repeat for every managed file: workflows, `knope.toml`, `cog.toml`, `scripts/*`, `docs/WORKFLOW.md`. Project values (component names, `versioned_files`, deploy steps) differ on purpose. Class each part:
@@ -54,7 +69,7 @@ Send one message listing every `partial` and `different` part with the diff or g
 - **`.gitignore`** (last): convert to the allowlist form.
   A pure allowlist has `*`, `!*/` and only `!` lines, no deny lines. Delete nested `.gitignore` files that only deny.
   1. Copy `templates/gitignore` over `.gitignore`, then add the language lines from `references/lang-*.md`.
-  2. Add every tracked file it hides, anchored. Root files: `git ls-files | git check-ignore --no-index --stdin | grep -v / | sed 's|^|!/|' >> .gitignore`. Folders: open a whole folder (`!/.github/**`) only when it holds no generated output. Otherwise add file types from what is tracked: `for d in $(git ls-files | git check-ignore --no-index --stdin | grep / | cut -d/ -f1 | sort -u); do git ls-files "$d" | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort -u | sed "s|^|!/$d/**/*.|"; done >> .gitignore`.
+  2. Add every tracked file it hides, anchored. Root files: `git ls-files | git check-ignore --no-index --stdin | grep -v / | sed 's|^|!/|' >> .gitignore`. Folders: open a whole folder (`!/.github/**`) only when it holds no generated output. Otherwise add file types from what is tracked: `git ls-files | git check-ignore --no-index --stdin | grep / | cut -d/ -f1 | sort -u | while IFS= read -r d; do git ls-files "$d" | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort -u | sed "s|^|!/$d/**/*.|"; done >> .gitignore`.
   3. Repeat the `check-ignore` command; it must print nothing. Add leftovers by hand.
   4. `git status --porcelain --untracked-files=all` must list no generated files. Ask only if it lists untracked files that may be wanted.
   5. Formatters and linters read `.gitignore`: rerun `fmt` and `lint`.
