@@ -185,7 +185,6 @@ else:
     messy = os.path.join(src, "messy.odin")
     with open(messy, "w") as f:
         f.write("package src\n\nadd :: proc(a: i32,b: i32) -> i32 {\n  return a+b\n}\n")
-    formatted = run([odinfmt, "-stdin", "-config:" + os.path.join(project, "odinfmt.json")], cwd=project)
     with open(messy) as f:
         formatted = subprocess.run([odinfmt, "-stdin", "-config:" + os.path.join(project, "odinfmt.json")],
                                    stdin=f, capture_output=True, text=True, timeout=60)
