@@ -8,6 +8,7 @@ description: General practices for writing, changing or refactoring code in any 
 Where the project or a language skill has a style or build rule, use it. The limits under Comments and Build still hold.
 
 ## Before writing
+- Load the language's skill when one is installed, such as `r5-odin:odin` for Odin, for syntax, idioms and better code.
 - Search for existing code that does the job, then read what you will change and its callers.
 - State assumed use cases, one line each.
 - In a new project, ask for the user's API sketch first.
