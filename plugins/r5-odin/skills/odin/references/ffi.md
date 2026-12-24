@@ -1,6 +1,6 @@
 # Odin and the C ABI
 
-Examples were built with Odin dev-2026-10 and checked with `-vet -vet-cast -strict-style`, linking a C library built from the source below. Results were observed on 64-bit macOS; Linux and Windows were not run. Statements marked (unconfirmed) were not run. If in doubt, run a quick check on your machine and compiler.
+Examples were built with Odin dev-2026-12 and checked with `-vet -vet-cast -strict-style`, linking a C library built from the source below. Results were observed on 64-bit macOS; Linux and Windows were not run. Statements marked (unconfirmed) were not run. If in doubt, run a quick check on your machine and compiler.
 
 ## Stance
 - Bind only the procedures and types the program needs, by hand. A generator exists (`odin-c-bindgen`) but was not run for this skill (unconfirmed).
@@ -80,7 +80,7 @@ foreign libc {
 | `T *` (one) | `^T` | 8 |
 | `T *` (array) | `[^]T` | 8 |
 | `void *` | `rawptr` | 8 |
-- Sizes are. Use the `c.*` names in foreign declarations so a different platform picks its own width. Use plain `i32` and `f32` for your own data.
+- Sizes above are for 64-bit macOS. Use the `c.*` names in foreign declarations so a different platform picks its own width. Use plain `i32` and `f32` for your own data.
 - A string literal converts to `cstring` implicitly. A `string` variable does not: "Cannot assign value 's' of type 'string' to 'cstring'".
 
 ## Structs and layout
@@ -171,7 +171,7 @@ run_visit :: proc(xs: []i32) -> int {
 	return st.calls
 }
 ```
-- A `proc "c"` has no `context`. Using `fmt` or an allocator in it is an error until `context` is assigned.
+- A `proc "c"` has no `context`. Using `fmt` or an allocator in it is an error until `context` is assigned. In an exported procedure that allocates or prints, set `context = runtime.default_context()` once, at the start, as `counter_new` and `counter_free` do below.
 - `context = runtime.default_context()` works but resets `context.allocator` to the default heap. Pass the caller's `context` through the user-data pointer instead, as above. `visit` called back four times and returned 20.
 - The user-data pointer must outlive the call. Taking `&st` of a local is fine when C does not keep it.
 - A callback registered with C and called later needs state that lives that long. Allocate it from the lifetime's arena, not per registration.
@@ -222,3 +222,6 @@ Use `.so` for the shared library on Linux.
 - `#assert` on every foreign struct size and offset, and one C-side `sizeof` helper compared at run time for new structs.
 - Link and call each foreign procedure once from a test.
 - `odin check` does not verify that a symbol exists. A wrong `link_name` fails at link time.
+
+## odx projects
+- odx rules for C-ABI names, `transmute` and targets are in `odx.md`. Read that page only when the project has `odx.json`.

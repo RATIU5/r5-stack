@@ -1,6 +1,6 @@
 # C patterns and their Odin replacements
 
-Examples were checked with Odin dev-2026-10 and `-vet -vet-cast -strict-style`. Statements marked (unconfirmed) were read from source and not run. If in doubt, run a quick check on your machine and compiler.
+Examples were checked with Odin dev-2026-12 and `-vet -vet-cast -strict-style`. Statements marked (unconfirmed) were read from source and not run. If in doubt, run a quick check on your machine and compiler.
 
 ## Stance: data first, allocation per lifetime
 - Design the data before the code. Plain structs in contiguous arrays, one array per kind of thing. Related things refer to each other by index or handle, not by pointer.
@@ -65,7 +65,7 @@ slots_alloc :: proc(slots: ^[dynamic]Slot, item: int) -> Handle {
 			return {u32(i), s.gen}
 		}
 	}
-	append(slots, Slot{live = true, item = item})
+	_ = append(slots, Slot{live = true, item = item})
 	return {u32(len(slots) - 1), 0}
 }
 
@@ -97,12 +97,13 @@ frame :: proc() -> int {
 	mem.arena_init(&arena, buf[:])
 	a := mem.arena_allocator(&arena)
 	nodes := make([dynamic]Node, 0, 16, a)
-	append(&nodes, Node{1, -1})
-	append(&nodes, Node{2, 0})
+	defer delete(nodes)
+	_ = append(&nodes, Node{1, -1})
+	_ = append(&nodes, Node{2, 0})
 	return len(nodes)
 }
 ```
-- No `delete` is needed. The arena memory ends with the buffer. Reset an arena per frame or request instead of freeing items. More kinds in `allocators.md`.
+- The `defer delete(nodes)` releases the dynamic array through the arena allocator. The arena memory itself ends with the buffer. Reset an arena per frame or request instead of freeing items. More kinds in `allocators.md`.
 
 ## Mapping table
 | C pattern | Usual C alternative | Drawback | Odin replacement |

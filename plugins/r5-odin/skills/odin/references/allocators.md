@@ -1,6 +1,6 @@
 # Allocators
 
-Examples were checked with Odin dev-2026-10. Statements marked (unconfirmed) were read from `core/mem`, `core/mem/virtual` or `base/runtime` source and not run. Everything else was observed by running it. If in doubt, run a quick check on your machine and compiler. Names are `mem.*` (`core:mem`), `vmem.*` (`core:mem/virtual`).
+Examples were checked with Odin dev-2026-12. Statements marked (unconfirmed) were read from `core/mem`, `core/mem/virtual` or `base/runtime` source and not run. Everything else was observed by running it. If in doubt, run a quick check on your machine and compiler. Names are `mem.*` (`core:mem`), `vmem.*` (`core:mem/virtual`).
 
 ## Rules
 - Do not default every allocation to `context.allocator`. Pick the allocator from the lifetime and size behavior of the data, then pass it explicitly.
@@ -8,7 +8,7 @@ Examples were checked with Odin dev-2026-10. Statements marked (unconfirmed) wer
 - Put `#+vet explicit-allocators` at the top of files that must never use the implicit one. `make([]int, 4)` then fails: "Parameter 'allocator' ... must be explicitly provided".
 - Free what you allocate with the same allocator. Arenas free in bulk, so skip per-item `delete` on them.
 - Any performance claim needs a measurement with `core:time` or a benchmark, on the real build flags. See Measuring.
-- Zero-initialization is the default: `make`, `new` and the arenas zero memory. `mem.alloc_bytes_non_zeroed` does not (first byte 170 from a dirty buffer vs 0).
+- Zero-initialization is the default: `make`, `new` and most arenas zero memory. `mem.alloc_bytes_non_zeroed` does not, and a `vmem.Arena` over a caller buffer does not zero that buffer (first byte 170 from a dirty buffer vs 0).
 
 ## Complexity ladder (try the top rung first)
 1. Static: size known at compile time, lives for the whole program. A global `table: Table` or `[N]T` array, zeroed by default. No allocator, no free.
@@ -79,7 +79,6 @@ guard := runtime.default_temp_allocator_temp_begin()
 buf := make([]byte, 1024, context.temp_allocator)
 fmt.println(len(buf))
 runtime.default_temp_allocator_temp_end(guard)
-free_all(context.temp_allocator)
 ```
 Scope temp use with begin and end, or call `free_all` at a known point (end of frame, end of request). Never store a temp pointer past that point. A library must not call `free_all(context.temp_allocator)` for its caller.
 
@@ -93,20 +92,26 @@ Free_Node :: struct {
 
 Pool :: struct {
 	chunk_size: int,
+	alignment:  int,
 	free_head:  ^Free_Node,
 	region:     []byte,
 	used:       int,
 }
 
-pool_init :: proc(p: ^Pool, region: []byte, chunk_size: int) {
-	p.chunk_size = max(chunk_size, size_of(Free_Node))
-	p.region = region
-	p.free_head = nil
-	p.used = 0
+pool_init :: proc(pool: ^Pool, region: []byte, chunk_size: int, alignment := align_of(rawptr)) {
+	align := max(alignment, align_of(Free_Node))
+	pool.alignment = align
+	pool.chunk_size = mem.align_forward_int(max(chunk_size, size_of(Free_Node)), align)
+	start := uintptr(raw_data(region))
+	aligned := mem.align_forward_uintptr(start, uintptr(align))
+	skip := int(aligned - start)
+	pool.region = region[skip:] if skip < len(region) else nil
+	pool.free_head = nil
+	pool.used = 0
 }
 
-pool_allocator :: proc(p: ^Pool) -> mem.Allocator {
-	return {procedure = pool_proc, data = p}
+pool_allocator :: proc(pool: ^Pool) -> mem.Allocator {
+	return {procedure = pool_proc, data = pool}
 }
 
 pool_proc :: proc(
@@ -120,24 +125,24 @@ pool_proc :: proc(
 	[]byte,
 	mem.Allocator_Error,
 ) {
-	p := cast(^Pool)allocator_data
+	pool := cast(^Pool)allocator_data
 	switch mode {
 	case .Alloc, .Alloc_Non_Zeroed:
-		if size > p.chunk_size {
+		if size > pool.chunk_size || alignment > pool.alignment {
 			return nil, .Invalid_Argument
 		}
 		chunk: rawptr
-		if p.free_head != nil {
-			chunk = p.free_head
-			p.free_head = p.free_head.next
+		if pool.free_head != nil {
+			chunk = pool.free_head
+			pool.free_head = pool.free_head.next
 		} else {
-			if p.used + p.chunk_size > len(p.region) {
+			if pool.used + pool.chunk_size > len(pool.region) {
 				return nil, .Out_Of_Memory
 			}
-			chunk = &p.region[p.used]
-			p.used += p.chunk_size
+			chunk = &pool.region[pool.used]
+			pool.used += pool.chunk_size
 		}
-		bytes := mem.byte_slice(chunk, p.chunk_size)
+		bytes := mem.byte_slice(chunk, pool.chunk_size)
 		if mode == .Alloc {
 			mem.zero_slice(bytes)
 		}
@@ -147,12 +152,12 @@ pool_proc :: proc(
 			return nil, nil
 		}
 		node := cast(^Free_Node)old_memory
-		node.next = p.free_head
-		p.free_head = node
+		node.next = pool.free_head
+		pool.free_head = node
 		return nil, nil
 	case .Free_All:
-		p.free_head = nil
-		p.used = 0
+		pool.free_head = nil
+		pool.used = 0
 		return nil, nil
 	case .Resize, .Resize_Non_Zeroed:
 		return nil, .Mode_Not_Implemented
@@ -178,7 +183,11 @@ Frame_Arenas :: struct {
 
 frames_init :: proc(f: ^Frame_Arenas, reserve: uint) -> (err: mem.Allocator_Error) {
 	vmem.arena_init_static(&f.arenas[0], reserve) or_return
-	vmem.arena_init_static(&f.arenas[1], reserve) or_return
+	err = vmem.arena_init_static(&f.arenas[1], reserve)
+	if err != nil {
+		vmem.arena_destroy(&f.arenas[0])
+		return err
+	}
 	return nil
 }
 
@@ -220,3 +229,6 @@ Run in a release build, repeat, take the best, and print a checksum so the work 
 - Take it as a trailing parameter: `proc(..., allocator := context.allocator)`; pass it to every `make`, `new`, `append` (via the container's allocator) and `delete` call inside.
 - Store the allocator in the struct that owns the memory, or use a field of the dynamic array. Never free with a different allocator than allocated.
 - Scope a swap with `context.allocator = a` inside a block; it is restored at scope exit.
+
+## odx projects
+- odx rules for allocators, names and the C ABI are in `odx.md`. Read that page only when the project has `odx.json`.
