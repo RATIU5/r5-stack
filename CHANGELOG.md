@@ -4,6 +4,15 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-bootstrap 0.6.2] - 2026-12-24
+
+### Changed
+- r5-bootstrap: Odin projects get `odinfmt` and an `odinfmt.json` that matches odx 0.6.0, with a new template, updated task commands and updated `.gitignore` lines.
+- r5-bootstrap: the audit parts table moved to `references/migrate.md`.
+
+### Fixed
+- r5-bootstrap: fixes to the release, promote, CI, label-pr and prepare-release workflows, the changeset and label scripts, and the migrate commands.
+
 ## [r5-odin 0.2.1] - 2026-12-24
 
 ### Changed
@@ -202,6 +211,7 @@ All notable changes to the plugins in this repository are recorded here, newest 
 - Hook tests and an `odin test` suite for the allocator reference.
 
 [Unreleased]: https://github.com/RATIU5/r5-stack/commits/main
+[r5-bootstrap 0.6.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-odin 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.1.7]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
