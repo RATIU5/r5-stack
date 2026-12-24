@@ -18,7 +18,7 @@
     {
       "name": "r5-bootstrap",
       "source": "./plugins/r5-bootstrap",
-      "description": "Bootstrap and audit a GitHub repo: repo files, mise, Knope, cocogitto, GitHub Actions",
+      "description": "Bootstrap, migrate and audit a GitHub repository for Claude Code: repo files, workflow doc, mise, Knope, cocogitto and GitHub Actions, then a settings hand-off",
       "category": "development",
       "tags": ["bootstrap", "release", "ci", "mise", "knope"]
     },
@@ -27,7 +27,7 @@
       "source": "./plugins/r5-util",
       "description": "Utility skills: improve LLM context docs, draft PRs",
       "category": "development",
-      "tags": ["util", "docs", "context", "pr"]
+      "tags": ["util", "docs", "context", "claude-md", "agents-md", "audit", "pr"]
     }
   ]
 }

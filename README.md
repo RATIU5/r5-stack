@@ -32,24 +32,21 @@ claude plugin install r5-util@r5-stack
 
 - Claude Code with plugin support.
 - `python3` on PATH for the hooks.
-- Odin on PATH for the checks the rules ask for. Examples were checked with Odin dev-2026-10 on 64-bit macOS. Linux and Windows were not run.
+- Odin on PATH for the checks the rules ask for. The baseline is Odin dev-2026-12. odx 0.6.0 (rule set 4) and `odinfmt` are used when a project has `odx.json`. Examples in the plugin were checked on 64-bit macOS. Linux and Windows were not run.
 
 ## Layout
 
 ```
 .claude-plugin/marketplace.json
-plugins/r5-odin/           Odin plugin
-plugins/r5-bootstrap/      repo bootstrap plugin
-plugins/r5-util/          utility skills plugin
-tests/r5-odin/             hook tests and the allocator test suite
-tests/r5-bootstrap/        skill checks and an end-to-end tool test
-```
-
-r5-bootstrap tests (`e2e.sh` needs mise and network):
-
-```bash
-python3 -I tests/r5-bootstrap/test_skill.py
-tests/r5-bootstrap/e2e.sh
+CHANGELOG.md
+LICENSE
+README.md
+plugins/r5-odin/             Odin plugin
+plugins/r5-bootstrap/        repo bootstrap plugin
+plugins/r5-util/             utility skills plugin
+tests/r5-odin/               hook tests, the allocator test suite, and evals
+tests/r5-odin/evals/         eval tasks, graders, and run scripts
+tests/r5-bootstrap/          skill checks and an end-to-end tool test
 ```
 
 Run the tests from the repo root:
@@ -58,7 +55,14 @@ Run the tests from the repo root:
 python3 -I tests/r5-odin/test_hooks.py
 python3 -I tests/r5-odin/test_manifest.py
 odin test tests/r5-odin/allocators -vet -strict-style
+python3 -I tests/r5-bootstrap/test_skill.py
 claude plugin validate .
+```
+
+r5-bootstrap end-to-end (needs mise and network):
+
+```bash
+bash tests/r5-bootstrap/e2e.sh
 ```
 
 An opt-in end-to-end check runs real `claude -p` sessions and makes API calls:

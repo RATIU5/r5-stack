@@ -202,10 +202,24 @@ All notable changes to the plugins in this repository are recorded here, newest 
 - Hook tests and an `odin test` suite for the allocator reference.
 
 [Unreleased]: https://github.com/RATIU5/r5-stack/commits/main
+[r5-odin 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-odin 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-odin 0.1.7]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-util 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
+[r5-bootstrap 0.6.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-util 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
+[r5-bootstrap 0.6.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-odin 0.1.6]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-chore 0.1.1]: https://github.com/RATIU5/r5-stack/tree/973cbb8/plugins/r5-chore
+[r5-odin 0.1.5]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-bootstrap 0.5.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-bootstrap 0.4.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-bootstrap 0.4.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-bootstrap 0.3.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-bootstrap 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-odin 0.1.4]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
-[r5-pipeline 0.1.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-pipeline
-[r5-pipeline 0.1.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-pipeline
+[r5-pipeline 0.1.1]: https://github.com/RATIU5/r5-stack/tree/7754931/plugins/r5-pipeline
+[r5-pipeline 0.1.0]: https://github.com/RATIU5/r5-stack/tree/7754931/plugins/r5-pipeline
 [r5-odin 0.1.3]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.1.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.1.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
