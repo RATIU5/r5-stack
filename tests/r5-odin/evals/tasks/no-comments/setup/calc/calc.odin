@@ -1,6 +1,6 @@
 package calc
 
 // existing note
-clamp_add :: proc(a, b, lo, hi: int) -> int {
-	return 0
+clamp_add :: proc(a, b, lo, hi: i64) -> i64 {
+    return 0
 }
