@@ -12,6 +12,6 @@ disable-model-invocation: true
 4. Make the smallest change. No unrelated cleanup, no abstraction with one caller.
 5. Delegate only independent coding, to agent `r5-odin:odin-coder`, with an explicit model. Review its diff yourself.
 6. Verify with commands: `odin check` with the project's flags, `odin test`, a real run. Report each command and its exit code.
-7. odx is enabled only if `odx.json` is in the project root and `odx --version` succeeds. Check that first, and otherwise never run or mention odx. When enabled, follow skill `r5-odin:odin`, `references/odx.md`: format, `odx check`, `odx test`, and report the pending count.
+7. With `odx.json` in the project root, follow skill `r5-odin:odin`, `references/odx.md`: it says when odx counts as enabled, then format, `odx check`, `odx test`, and report the pending count. Otherwise never run or mention odx.
 8. Summarize in at most 10 lines: what changed, which files, the evidence, what is unverified.
 9. Stop and wait for review.

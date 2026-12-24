@@ -5,7 +5,7 @@ description: Write, review and debug Odin code (syntax, idioms, errors, tests, v
 
 # Odin
 
-Examples were checked with Odin dev-2026-10. Remembered APIs are often stale, so check the signature in the core library before using one you are unsure of, and run a quick check on your compiler if in doubt.
+Examples were checked with Odin dev-2026-12. Remembered APIs are often stale, so check the signature in the core library before using one you are unsure of, and run a quick check on your compiler if in doubt.
 A project's pinned compiler wins over this version. Never suggest bumping the compiler, or an odx rule set, unprompted.
 
 ## First
@@ -25,13 +25,13 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 - Data first: contiguous arrays of plain structs (`#soa` when loops touch few fields), indices or handles instead of pointers, one arena or pool per lifetime. The default heap only by name, never `new` or `make` per object in a loop.
 - Put `defer delete(x)` or `defer free(p)` on the line after the allocation.
 - Fallible procs use named results. For cleanup that runs only on failure, use `defer if err != nil` with a braced block that frees `p`, then set `err = .X` and use a bare `return`. Write blocks on their own lines, never `{stmt}` on one line.
-- Library procs take `allocator := context.allocator` and pass it down. Applications may use `context.allocator`.
+- Library procs take an `allocator` parameter and pass it down. A default of `context.allocator` is the caller's allocator, and the call still writes the allocator out. Applications pass the allocator chosen for that lifetime. Never inherit the default heap by accident.
 - Keep `main` thin. Put logic in packages that tests can call.
 - Handle an error where it happens. Translate at package boundaries. Errors are for environment causes, `assert` is for programmer bugs.
 - Tests: `@(test)`, a `defer delete` beside each test allocation, table cases covering every error variant. `odin test` logs leaks as warnings but still exits 0, so read its output.
 
 ## Writing
-- Never write comments. The one exception: `// TODO_UPDATE_COMMENT: <reason>` on the line above an existing comment the code no longer matches.
+- Never write comments. The one exception: `// TODO_UPDATE_COMMENT: <reason>` on its own line directly above an existing comment the code no longer matches. The marker may include that comment or sit directly above it.
 - Name the data shape first. State the allocator and lifetime of each allocation.
 - No implicit numeric conversion. Use `cast(T)x` or `T(x)`.
 - Odin has no `#run`, no exceptions, no `i++`. See the syntax table.
@@ -42,7 +42,7 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 
 ## Verification
 - `odin check <pkg>` with the project's flags (default `-vet -vet-cast -strict-style`), then `odin test <pkg>`, then a real run. Fix the code; never disable a check.
-- odx is enabled only if `odx.json` is in the project root and `odx --version` succeeds. Check that first, and otherwise never run or mention odx. When enabled, read `references/odx.md` before writing code.
+- With `odx.json` in the project root, read `references/odx.md` before writing code. It says when odx counts as enabled.
 
 ## Reviews
 - Report findings as `file:line - problem - why it matters`, marked confirmed or "(unconfirmed)". Silent bugs first, then rule violations. Do not rewrite unless asked.
