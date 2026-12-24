@@ -21,6 +21,8 @@ main :: proc() {
         chunks[i] = data
     }
 
+    _ = par.process(chunks, 1)
+
     t0 := time.tick_now()
     one := par.process(chunks, 1)
     d1 := time.duration_milliseconds(time.tick_since(t0))
