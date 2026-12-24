@@ -1,6 +1,6 @@
 ---
 name: improve-context
-description: Audit and improve LLM context docs (CLAUDE.md, AGENTS.md, README, specs, architecture/style/ADR docs, prompts, rules files) so an LLM can write code quickly, safely and maintainably, including requests such as "audit my context docs", "clean up CLAUDE.md", "docs for LLM", "improve AGENTS.md", "my AGENTS.md is too long", "trim my rules files" and "context docs are stale".
+description: Audit and improve LLM context docs (CLAUDE.md, AGENTS.md, README, specs, architecture/style/ADR docs, prompts, rules files) so an LLM can write code quickly, safely and maintainably.
 ---
 
 # improve-context
