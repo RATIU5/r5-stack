@@ -1,6 +1,6 @@
 # odx projects
 
-For projects with `odx.json` where `odx --version` runs. Otherwise never run or mention odx. Exit 0 from `--version` does not prove `odx check` will work. `odx test` and `odx run` need odx >= 0.6.0 (rule set 4). Checked with odx 0.6.0 (rule set 4, `version: 4`, compiler `dev-2026-12-nightly:709b1cf`); `odx explain <rule>` on the installed release wins over this page.
+For projects with `odx.json` in the project root where `odx --version` runs. Otherwise never run or mention odx. If the binary fails, treat odx as absent. Exit 0 from `--version` does not prove `odx check` will work. `odx test` and `odx run` need odx >= 0.6.0 (rule set 4). Checked with odx 0.6.0 (rule set 4, `version: 4`, compiler `dev-2026-12-nightly:709b1cf`); `odx explain <rule>` on the installed release wins over this page.
 
 ## Write code that passes
 - Pass every allocator argument explicitly, including `delete`, `append` helpers you write and test code. `context.allocator` is fine when it is written out.
@@ -24,10 +24,10 @@ For projects with `odx.json` where `odx --version` runs. Otherwise never run or 
 ## Run it
 - Put the project's pinned compiler on PATH first (`mise.toml`, `odx.json` "odin").
 - Format changed files with the `odinfmt` bundled beside `odx` from `github:RATIU5/odx`: `odinfmt -w <dir>`. `odx init` writes `odx.json` and `odinfmt.json` (4 spaces, no tabs).
-- `odx check --summary-line --max-findings 20`, then `odx test`, which runs the tests under a memory tracker.
+- After large changes, run `odx check --summary-line --max-findings 20`, then `odx test`, which runs the tests under a memory tracker. Report each exit code and the pending count. odx never replaces `odin check` and `odin test`.
 - `odx run [DIR] -- ARGS` runs the program under the tracker. It executes the program, so use it only where a real run is safe. With `--json` or `--sarif`, the program's stdout goes to stderr so stdout stays the report.
 - `--sarif` prints SARIF 2.1.0. `--summary-line` adds a last stdout line `odx-summary key=value ...`. Neither combines with `--json`.
-- Exit 0 is no findings, 1 is findings, 2 is an error, and a signal N that stops odx gives 128+N. On exit 2 report the error code (for example `compiler-mismatch` or `config-invalid`) and fall back to `odin check` and `odin test`; never retry in a loop.
+- Exit 0 is no findings, 1 is findings, 2 is an error, and a signal N that stops odx gives 128+N. On exit 2 report the error code (config, compiler mismatch, or an unpinned mise shim; for example `compiler-mismatch` or `config-invalid`) and fall back to `odin check` and `odin test`; do not skip odx silently, and never retry in a loop.
 
 ## pending
 - Packages under `pending` in `odx.json` are held back, and `odx check` exits 0 with them unchecked. `odx init` lists every failing package there.
