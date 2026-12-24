@@ -1,8 +1,9 @@
 import json
 import os
+import re
 import sys
 
-COMMENT_EXEMPT = ("// TODO-UPDATE-COMMENT", "// ---")
+UPDATE_MARKER = re.compile(r"\s*// TODO_UPDATE_COMMENT: \S")
 ODX_IGNORE = "// odx:ignore"
 
 
@@ -21,17 +22,11 @@ def text_of(value):
     return value if isinstance(value, str) else ""
 
 
-def comment_lines(text, odx):
+def comment_lines(text):
     found = []
     depth = 0
     quote = None
     for line in text.splitlines():
-        stripped = line.lstrip()
-        if depth == 0 and quote is None:
-            if odx and stripped.startswith(ODX_IGNORE):
-                continue
-            if stripped.startswith(COMMENT_EXEMPT):
-                continue
         in_block = depth > 0
         start = None
         i = 0
@@ -76,21 +71,21 @@ def comment_lines(text, odx):
     return found
 
 
-def in_odx_project(path):
-    directory = os.path.dirname(os.path.abspath(path))
-    while True:
-        if os.path.isfile(os.path.join(directory, "odx.json")):
-            return True
-        parent = os.path.dirname(directory)
-        if parent == directory:
-            return False
-        directory = parent
+def without_markers(text, existing):
+    lines = text.splitlines()
+    kept = []
+    for i, line in enumerate(lines):
+        below = comment_lines(lines[i + 1]) if i + 1 < len(lines) else []
+        if UPDATE_MARKER.match(line) and any(c in existing for c in below):
+            continue
+        kept.append(line)
+    return "\n".join(kept)
 
 
-def added_comments(old, new, odx):
-    remaining = comment_lines(old, odx)
+def added_comments(old, new):
+    remaining = comment_lines(old)
     added = []
-    for comment in comment_lines(new, odx):
+    for comment in comment_lines(without_markers(new, remaining)):
         if comment in remaining:
             remaining.remove(comment)
         else:
@@ -129,10 +124,13 @@ def check_edit(tool_name, tool_input):
     pairs = edit_pairs(tool_name, tool_input)
     old = "\n".join(p[0] for p in pairs)
     new = "\n".join(p[1] for p in pairs)
-    added = added_comments(old, new, in_odx_project(path))
+    added = added_comments(old, new)
+    if any(comment.startswith(ODX_IGNORE) for comment in added):
+        deny("odx ignore comments are not allowed (the human adds them); fix the code, or ask")
     if added:
-        deny("new comment lines in .odin code are not allowed (the human writes comments): "
-             + " | ".join(added[:3]))
+        deny("new comment lines in .odin code are not allowed (the human writes comments). The one "
+             "exception is `// TODO_UPDATE_COMMENT: <reason>` on the line above an existing "
+             "comment, with that comment included in the edit: " + " | ".join(added[:3]))
 
 
 def main():

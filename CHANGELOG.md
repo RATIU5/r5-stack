@@ -4,6 +4,15 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-odin 0.2.1] - 2026-12-24
+
+### Changed
+- r5-odin: the AI never writes comments. The one exception is `// TODO_UPDATE_COMMENT: <reason>` on the line above an existing comment the code no longer matches. The `TODO-UPDATE-COMMENT` form and its `// ---` line are no longer allowed.
+- r5-odin: odx guidance is updated for odx 0.6.0 and moved to `references/odx.md`: the rules to write to, `odinfmt`, `odx test` and `odx run`, and reporting the `pending` count.
+
+### Fixed
+- r5-odin: the guard blocks new `// odx:ignore` and `// odx:ignore-file` comments, including in odx projects, where it let them through. Existing ones can stay. The human adds new ones.
+
 ## [r5-odin 0.2.0] - 2026-12-22
 
 ### Removed

@@ -220,8 +220,3 @@ Run in a release build, repeat, take the best, and print a checksum so the work 
 - Take it as a trailing parameter: `proc(..., allocator := context.allocator)`; pass it to every `make`, `new`, `append` (via the container's allocator) and `delete` call inside.
 - Store the allocator in the struct that owns the memory, or use a field of the dynamic array. Never free with a different allocator than allocated.
 - Scope a swap with `context.allocator = a` inside a block; it is restored at scope exit.
-
-## odx projects
-- `transmute` and `#no_bounds_check` are banned: prefer `cast` or restructure. An `odx:ignore` needs the user's approval.
-- C-ABI names must be snake_case, Ada_Case or SCREAMING_CASE; use `link_name` for symbols and rename fields.
-- odx checks darwin_arm64 and linux_amd64 only.

@@ -218,11 +218,6 @@ Use `.so` for the shared library on Linux.
 - Write the C header by hand and compile a C caller in a test. Header generation from Odin was not checked (unconfirmed).
 - Only a C caller was run. Other languages bind the same symbols through their own C FFI (unconfirmed).
 
-## odx projects
-- `transmute` and `#no_bounds_check` are banned. Reinterpret with `cast` or restructure the data. An ignore needs the user's approval.
-- C-ABI names must be snake_case, Ada_Case or SCREAMING_CASE. Keep the C symbol with `link_name` and rename the Odin field or procedure.
-- odx checks only darwin_arm64 and linux_amd64. Windows-only foreign code is not checked.
-
 ## Checks before claiming a binding works
 - `#assert` on every foreign struct size and offset, and one C-side `sizeof` helper compared at run time for new structs.
 - Link and call each foreign procedure once from a test.

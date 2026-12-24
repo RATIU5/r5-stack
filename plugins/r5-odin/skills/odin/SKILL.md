@@ -18,6 +18,7 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 - `references/c-mapping.md`: data-oriented stance, and C patterns (malloc, goto cleanup, strings, void*, errno, flags, macros) with their Odin replacements.
 - `references/ffi.md`: C-ABI bindings, struct layout, callbacks, ownership across the boundary, exporting procedures to C.
 - `references/idioms.md`: how to check an idiom against the core library.
+- `references/odx.md`: odx projects only; the rules to write to, commands, `pending` and ignores.
 
 ## Style
 - Imperative and procedural. Procedures on data, no methods, no wrapper types. Built-in `[dynamic]`, `map`, slices.
@@ -30,6 +31,7 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 - Tests: `@(test)`, a `defer delete` beside each test allocation, table cases covering every error variant. `odin test` logs leaks as warnings but still exits 0, so read its output.
 
 ## Writing
+- Never write comments. The one exception: `// TODO_UPDATE_COMMENT: <reason>` on the line above an existing comment the code no longer matches.
 - Name the data shape first. State the allocator and lifetime of each allocation.
 - No implicit numeric conversion. Use `cast(T)x` or `T(x)`.
 - Odin has no `#run`, no exceptions, no `i++`. See the syntax table.
@@ -40,7 +42,7 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 
 ## Verification
 - `odin check <pkg>` with the project's flags (default `-vet -vet-cast -strict-style`), then `odin test <pkg>`, then a real run. Fix the code; never disable a check.
-- odx is enabled only if `odx.json` is in the project root and `odx --version` succeeds. Check that first, and otherwise never run or mention odx. When enabled, run `odx check` with the project's pinned compiler on PATH (see `mise.toml`, `odx.json` "odin"). On exit 2 report the error code and fall back to `odin check`; never retry in a loop. For a rule's meaning run `odx explain <rule>` (older odx: read `odx --help`). Cap long output with `odx check --max-findings 20`.
+- odx is enabled only if `odx.json` is in the project root and `odx --version` succeeds. Check that first, and otherwise never run or mention odx. When enabled, read `references/odx.md` before writing code.
 
 ## Reviews
 - Report findings as `file:line - problem - why it matters`, marked confirmed or "(unconfirmed)". Silent bugs first, then rule violations. Do not rewrite unless asked.

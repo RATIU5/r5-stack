@@ -66,12 +66,18 @@ for name, ev, want in [
     ("add comment", edit("a.odin", "x := 1", "x := 1 // one"), "deny"),
     ("add block comment", edit("a.odin", "x := 1", "/* hi */\nx := 1"), "deny"),
     ("add line comment", edit("a.odin", "x := 1", "// why\nx := 1"), "deny"),
-    ("todo-update ok", edit("a.odin", "// old\nx := 1", "// TODO-UPDATE-COMMENT: changed\n// ---\nx := 1"), "allow"),
+    ("marker above comment ok", edit("a.odin", "// old\nx := 1", "// TODO_UPDATE_COMMENT: x is 2\n// old\nx := 2"), "allow"),
+    ("marker above trailing comment ok", edit("a.odin", "x := 1 // one", "// TODO_UPDATE_COMMENT: x is 2\nx := 2 // one"), "allow"),
+    ("marker without comment", edit("a.odin", "x := 1", "// TODO_UPDATE_COMMENT: r\nx := 2"), "deny"),
+    ("marker above new comment", edit("a.odin", "x := 1", "// TODO_UPDATE_COMMENT: r\n// new\nx := 1"), "deny"),
+    ("marker without reason", edit("a.odin", "// old\nx := 1", "// TODO_UPDATE_COMMENT:\n// old\nx := 1"), "deny"),
+    ("old hyphen marker", edit("a.odin", "// old\nx := 1", "// TODO-UPDATE-COMMENT: r\n// old\nx := 1"), "deny"),
+    ("separator line", edit("a.odin", "// old\nx := 1", "// old\n// ---\nx := 1"), "deny"),
+    ("rewritten comment", edit("a.odin", "// old\nx := 1", "// new\nx := 1"), "deny"),
     ("kept comment ok", edit("a.odin", "// old\nx := 1", "// old\nx := 2"), "allow"),
     ("string slashes ok", edit("a.odin", "x := 1", 'url := "http://x"'), "allow"),
     ("non-odin ok", edit("a.md", "x", "// c"), "allow"),
-    ("trailing todo-update denied", edit("a.odin", "x := 1", "x := 1 // --- trailing"), "deny"),
-    ("trailing todo-update marker denied", edit("a.odin", "x := 1", "x := 1 // TODO-UPDATE-COMMENT: r"), "deny"),
+    ("trailing marker denied", edit("a.odin", "// old\nx := 1", "x := 1 // TODO_UPDATE_COMMENT: r\n// old"), "deny"),
     ("nested block hidden", edit("a.odin", "/* o\n/* i */", "/* o\n/* i */\nhidden text"), "deny"),
     ("block reopened", edit("a.odin", "x := 1", "x := 1 /* a */ + y /* b\nhidden"), "deny"),
     ("multiline raw string ok", edit("a.odin", "x := 1", "s := `l1\n// inside raw\n`"), "allow"),
@@ -106,7 +112,9 @@ with tempfile.TemporaryDirectory() as plain, tempfile.TemporaryDirectory() as pr
     plain_file = os.path.join(plain, "a.odin")
     proj_file = os.path.join(proj, "src", "deep", "a.odin")
     expect("odx: ignore without odx.json denied", decision(edit(plain_file, "x := 1", ignore)), "deny")
-    expect("odx: ignore with odx.json allowed", decision(edit(proj_file, "x := 1", ignore)), "allow")
+    expect("odx: ignore with odx.json denied", decision(edit(proj_file, "x := 1", ignore)), "deny")
+    expect("odx: ignore-file with odx.json denied", decision(edit(proj_file, "x := 1", "// odx:ignore-file generated\nx := 1")), "deny")
+    expect("odx: kept ignore allowed", decision(edit(proj_file, ignore, ignore.replace("x := 1", "x := 2"))), "allow")
     expect("odx: other comment with odx.json denied", decision(edit(proj_file, "x := 1", "// why\nx := 1")), "deny")
     expect("odx: trailing ignore with odx.json denied", decision(edit(proj_file, "x := 1", "x := 1 // odx:ignore transmute r")), "deny")
 
