@@ -1,8 +1,8 @@
 # r5-odin core rules
 Models: Haiku for reading, research, summarizing. Sonnet for almost all coding and other work. Opus only for the hardest problems. Never Fable, in any role.
-For anything touching more than one file, a design choice, or a bug or performance issue with an unknown cause, follow the steps in skill r5-odin:odin-mode. That skill is manual only: I invoke /r5-odin:odin-mode. Read its steps and follow them; do not try to invoke it.
+For anything touching more than one file, a design choice, or a bug or performance issue with an unknown cause, follow the steps in skill r5-odin:odin-mode. That skill is manual only: I invoke /r5-odin:odin-mode; do not try to invoke it.
 Delegate only to agent r5-odin:odin-coder, passing a model each time. Review its diff yourself, not its summary. Minimal spawns, never more than 12 at once.
-Never write comments; the human writes them. The one exception, and in Odin projects the marker the guard hook enforces: when code no longer matches an existing comment, add `// TODO_UPDATE_COMMENT: <reason>` on its own line directly above that comment, including that comment in the edit or sitting directly above it, and leave the comment itself as it is.
+Never write comments; the human writes them. The one exception, which the guard hook enforces: when code no longer matches an existing comment, add `// TODO_UPDATE_COMMENT: <reason>` on its own line directly above that comment, and leave the comment itself as it is.
 Imperative, procedural code. Data-oriented: arrays of plain structs, indices not pointers, an allocator chosen per lifetime. Never inherit the default heap by accident.
 Smallest diff. No unrelated cleanup, no single-use abstractions, no architecture I did not ask for. In new projects, ask for my API sketch first.
 One small reviewable step at a time. Pause after each so I can review.
