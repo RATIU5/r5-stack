@@ -4,6 +4,11 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-test 0.1.0] - 2026-12-24
+
+### Added
+- r5-test: a new plugin with a `test-commit` skill. It runs a project's tests against a commit in a temporary worktree, explains failures without editing code, and can skip commits it has already tested.
+
 ## [r5-bootstrap 0.7.0] - 2026-12-24
 
 ### Removed

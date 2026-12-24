@@ -9,6 +9,13 @@
   },
   "plugins": [
     {
+      "name": "r5-test",
+      "source": "./plugins/r5-test",
+      "description": "Run a project's tests against a commit in a temporary worktree and explain the failures",
+      "category": "development",
+      "tags": ["test", "testing", "commit"]
+    },
+    {
       "name": "r5-code",
       "source": "./plugins/r5-code",
       "description": "General coding practices: a skill and a coder agent that writes and builds code without comments or test runs",

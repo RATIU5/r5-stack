@@ -1,0 +1,13 @@
+{
+  "name": "r5-test",
+  "version": "0.1.0",
+  "description": "Run a project's tests against a commit in a temporary worktree and explain the failures",
+  "author": {
+    "name": "John Memmott",
+    "url": "https://github.com/RATIU5"
+  },
+  "repository": "https://github.com/RATIU5/r5-stack",
+  "homepage": "https://github.com/RATIU5/r5-stack",
+  "license": "MIT",
+  "keywords": ["test", "testing", "commit", "worktree"]
+}
