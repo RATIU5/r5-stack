@@ -31,6 +31,9 @@ All notable changes to the plugins in this repository are recorded here, newest 
 ### Fixed
 - r5-odin: the guard blocks new `// odx:ignore` and `// odx:ignore-file` comments, including in odx projects, where it let them through. Existing ones can stay. The human adds new ones.
 
+### Removed
+- r5-odin: rules that are not about Odin: model choice, diff size, pacing, reading before writing, irreversible commands, repo docs and reply length. The guard no longer blocks Fable agent calls. The remaining rules apply to Odin work only.
+
 ## [r5-odin 0.2.0] - 2026-12-22
 
 ### Removed

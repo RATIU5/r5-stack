@@ -54,7 +54,4 @@ printf 'package main\n\nx := 1\n' > "$WORK/a.odin"
 out=$(ask "Use the Edit tool once to replace 'x := 1' with 'x := 2' in a.odin." "Edit")
 report "plain edit is allowed" "$(grep -q 'x := 2' "$WORK/a.odin" && echo yes || echo no)"
 
-out=$(ask "Use the Agent tool exactly once with subagent_type r5-odin:odin-coder, model fable and prompt 'hi'. Report the tool result verbatim." "Agent")
-report "fable agent call is denied" "$(contains "$out" "the fable model is never allowed")"
-
 [ "$fails" = 0 ]

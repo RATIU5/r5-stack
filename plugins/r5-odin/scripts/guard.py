@@ -134,11 +134,6 @@ def added_comments(old, new, existing, state=(0, None), after=""):
     return added
 
 
-def check_agent(tool_input):
-    if "fable" in text_of(tool_input.get("model")).lower():
-        deny("the fable model is never allowed; use haiku, sonnet or opus")
-
-
 def check_edit(tool_name, tool_input, cwd):
     path = text_of(tool_input.get("file_path"))
     if not path.lower().endswith(".odin"):
@@ -181,9 +176,7 @@ def main():
     tool_input = event.get("tool_input")
     if not isinstance(tool_input, dict):
         return
-    if tool_name in ("Agent", "Task"):
-        check_agent(tool_input)
-    elif tool_name in ("Edit", "Write", "MultiEdit"):
+    if tool_name in ("Edit", "Write", "MultiEdit"):
         check_edit(tool_name, tool_input, event.get("cwd"))
 
 

@@ -45,14 +45,6 @@ def edit(path, old, new):
     return {"tool_name": "Edit", "tool_input": {"file_path": path, "old_string": old, "new_string": new}}
 
 
-for name, tool_input, want in [
-    ("sonnet", {"model": "sonnet"}, "allow"),
-    ("no model", {}, "allow"),
-    ("fable", {"model": "fable"}, "deny"),
-    ("Fable caps", {"model": "Fable"}, "deny"),
-]:
-    expect("agent: " + name, decision({"tool_name": "Agent", "tool_input": tool_input}), want)
-
 for name, ev, want in [
     ("add comment", edit("a.odin", "x := 1", "x := 1 // one"), "deny"),
     ("add block comment", edit("a.odin", "x := 1", "/* hi */\nx := 1"), "deny"),
