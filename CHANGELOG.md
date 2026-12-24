@@ -4,6 +4,11 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-code 0.1.0] - 2026-12-24
+
+### Added
+- r5-code: a new plugin with a `coding` skill for general practices and a `coder` agent. Both write code without comments, and build it, tests included, without running it.
+
 ## [r5-util 0.2.2] - 2026-12-24
 
 ### Changed
