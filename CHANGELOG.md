@@ -4,6 +4,15 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-util 0.2.2] - 2026-12-24
+
+### Changed
+- r5-util: the `pr` skill gathers its preflight facts with `scripts/gather.py`.
+- r5-util: `improve-context` has a shorter description and tighter text.
+
+### Removed
+- r5-util: the unused `rules/core.md`.
+
 ## [r5-bootstrap 0.6.2] - 2026-12-24
 
 ### Changed
@@ -211,6 +220,7 @@ All notable changes to the plugins in this repository are recorded here, newest 
 - Hook tests and an `odin test` suite for the allocator reference.
 
 [Unreleased]: https://github.com/RATIU5/r5-stack/commits/main
+[r5-util 0.2.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
 [r5-bootstrap 0.6.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-odin 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
