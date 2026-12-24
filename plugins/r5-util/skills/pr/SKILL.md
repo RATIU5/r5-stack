@@ -14,15 +14,15 @@ disable-model-invocation: true
 - Pass the title as one quoted argument to every command.
 
 ## Gather
-1. `gh auth status`. `git branch --show-current`: empty is a detached HEAD. Stop on either failure and say why. Call the current branch `BRANCH`.
-2. `git status --porcelain`: uncommitted changes are not in the PR. Say so, and continue.
-3. `gh pr list --head BRANCH --state open --json number,title,body,isDraft,baseRefName`. None: create. One: update. More than one: stop and ask which.
-4. Base: the PR's `baseRefName`, else the default branch from `gh repo view --json defaultBranchRef`. Call that branch `BASE`. Never assume `main`. `git fetch origin BASE`, then compare against `origin/BASE`.
-5. `git log origin/BASE..HEAD` and `git diff origin/BASE...HEAD --stat`, then read the diff.
-6. `git ls-remote --heads origin BRANCH` must print the sha of `git rev-parse HEAD`. Otherwise stop and tell the user to run `git push -u origin HEAD`.
+Run `python3 -I <skill dir>/scripts/gather.py` from the repo, where `<skill dir>` is this skill's directory. It does the checks below and prints `KEY=value` lines, then the commits and diffstat against `origin/BASE`, and for an update the current PR body. Then read the diff.
+1. `gh auth status`. `git branch --show-current`: empty is a detached HEAD. Either failure prints `STOP=<reason>` and exits 1: stop and say why. Otherwise `BRANCH=<branch>`.
+2. `UNCOMMITTED=yes`: uncommitted changes are not in the PR. Say so, and continue.
+3. Open PRs for BRANCH: `PR=none: create`, `PR=one: update` with `PR_NUMBER`, `PR_TITLE` and `PR_DRAFT`, or `PR=many: stop and ask which` with one `PR_CANDIDATE` line each.
+4. `BASE`: the PR's base, else the default branch. Never assume `main`. The script fetches `origin BASE`; compare against `origin/BASE`.
+5. `PUSHED=no`: stop and tell the user to run `git push -u origin HEAD`.
 
 ## Template
-First found wins: `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`, `pull_request_template.md`, a single file in `.github/PULL_REQUEST_TEMPLATE/`. Several files there: ask which. None: `templates/pull_request_template.md` from this skill. When there is no `knope.toml`, drop its "Changeset added" checklist line, and do not drop the title check.
+`TEMPLATE` is the first found of: `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/pull_request_template.md`, `pull_request_template.md`, a single file in `.github/PULL_REQUEST_TEMPLATE/`, else `templates/pull_request_template.md` from this skill. `ask:` lists several files there: ask which. `KNOPE=no`: drop its `"Changeset added"` checklist line, and do not drop the title check.
 
 ## Title
 `type(scope): summary`, from the commits and the diff. Squash merge makes it the commit on the base branch. With a `lint:title` task, run `mise run lint:title -- "<title>"` and fix the title until it passes. Else use the rule in `docs/WORKFLOW.md`, else plain Conventional Commits.
