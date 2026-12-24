@@ -4,6 +4,12 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-bootstrap 0.7.0] - 2026-12-24
+
+### Removed
+- r5-bootstrap: the session hook and all its rules. The plugin is now only the skill.
+- r5-bootstrap: the skill no longer adds AI rules to a repository. It never creates or edits `AGENTS.md`, `CLAUDE.md` or other agent instruction files.
+
 ## [r5-code 0.1.0] - 2026-12-24
 
 ### Added

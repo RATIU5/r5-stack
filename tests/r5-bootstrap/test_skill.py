@@ -1,10 +1,8 @@
 import glob
-import json
 import os
 import re
 import subprocess
 import sys
-import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PLUGIN = os.path.join(ROOT, "plugins", "r5-bootstrap")
@@ -77,21 +75,5 @@ for choice, label in (("none", ""), ("alpha", "alpha"), ("beta", "beta"), ("rc",
     expect("prepare-release.yml: %s gives label %r" % (choice, label), eval(py, {"v": choice}) == label)
 pr_skill = open(os.path.join(ROOT, "plugins", "r5-util", "skills", "pr", "SKILL.md"), encoding="utf-8").read()
 expect("r5-util:pr: only runs when the user calls it", "disable-model-invocation: true" in pr_skill)
-
-hook = os.path.join(PLUGIN, "scripts", "session_start.py")
-
-
-def run_hook(cwd):
-    done = subprocess.run([sys.executable, "-I", hook], input=json.dumps({"cwd": cwd}), capture_output=True, text=True,
-                          env={"CLAUDE_PLUGIN_ROOT": PLUGIN})
-    return done.stdout
-
-
-with tempfile.TemporaryDirectory() as empty, tempfile.TemporaryDirectory() as marked:
-    open(os.path.join(marked, "mise.toml"), "w").close()
-    expect("hook: injects rules in an empty directory", "r5-bootstrap core rules" in run_hook(empty))
-    expect("hook: injects rules with mise.toml", "r5-bootstrap core rules" in run_hook(marked))
-    expect("hook: output is valid additionalContext JSON",
-           json.loads(run_hook(empty))["hookSpecificOutput"]["hookEventName"] == "SessionStart")
 
 sys.exit(1 if failures else 0)

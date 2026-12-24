@@ -12,7 +12,7 @@ One flow for a new repo, a repo with part of the stack, and a repo set up by an 
 | `.editorconfig` | file exists |
 | `SECURITY.md` | exists; offer only for a public repo |
 | Renovate | `renovate.json`; add only when the user says yes. An existing Dependabot config counts as `different` |
-| Workflow doc | `docs/WORKFLOW.md`, and `AGENTS.md` or `CLAUDE.md` points to it |
+| Workflow doc | `docs/WORKFLOW.md` |
 | Commit and PR checks | `cog.toml`, `scripts/lint-commit.sh`, `scripts/check-changeset.sh`, a working commit-msg hook, `pr-title` and `changeset` jobs |
 | Release | `knope.toml`, `release.yml`, `prepare-release.yml`; changelog-only: `knope.toml` with a `changelog` workflow |
 | Housekeeping | `label-pr.yml`, `stale.yml` |
