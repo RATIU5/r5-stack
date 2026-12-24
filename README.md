@@ -67,7 +67,7 @@ An opt-in end-to-end check runs real `claude -p` sessions and makes API calls:
 tests/r5-odin/e2e.sh
 ```
 
-A small eval set compares Odin tasks with and without the plugin. Each task has a prompt, a stub, a reference solution and a grader that runs `odin test`. The self-check needs no API calls. The run does:
+A small eval set compares Odin tasks with and without the plugin. Each task has a prompt, a stub, a reference solution and a grader that runs `odin test`. A second result says whether `odx check` is clean, so the eval set also needs odx 0.6.0 and `odinfmt` on PATH. The self-check needs no API calls. The run does:
 
 ```bash
 python3 -I tests/r5-odin/evals/test_measure.py

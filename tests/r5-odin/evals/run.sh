@@ -6,6 +6,7 @@ MODE="${1:-with}"
 TRIALS="${2:-1}"
 ONLY="${3:-}"
 command -v odin > /dev/null || { echo "odin is not on PATH"; exit 2; }
+command -v odx > /dev/null || { echo "odx is not on PATH"; exit 2; }
 command -v claude > /dev/null || { echo "claude is not on PATH"; exit 2; }
 
 plugin_args=()
@@ -17,6 +18,7 @@ case "$MODE" in
 esac
 
 passes=0
+clean=0
 total=0
 for task in "$HERE"/tasks/*/; do
   name="$(basename "$task")"
@@ -27,16 +29,23 @@ for task in "$HERE"/tasks/*/; do
   for trial in $(seq "$TRIALS"); do
     work="$(mktemp -d)"
     cp -R "$task/setup/." "$work/"
-    (cd "$work" && claude -p "$(cat "$task/prompt.txt")" --model sonnet --effort medium ${plugin_args[@]+"${plugin_args[@]}"} --permission-mode acceptEdits --allowedTools "Bash(odin:*)" "Bash(cc:*)" "Bash(ar:*)" "Bash(ls:*)" "Bash(cat:*)" > "$work/.claude-out.txt" 2>&1)
+    cp "$HERE/odx.json" "$HERE/odinfmt.json" "$work/"
+    (cd "$work" && claude -p "$(cat "$task/prompt.txt")" --model sonnet --effort medium ${plugin_args[@]+"${plugin_args[@]}"} --permission-mode acceptEdits --allowedTools "Bash(odin:*)" "Bash(odx:*)" "Bash(odinfmt:*)" "Bash(cc:*)" "Bash(ar:*)" "Bash(ls:*)" "Bash(cat:*)" > "$work/.claude-out.txt" 2>&1)
     if (cd "$work" && bash "$task/grade.sh" > "$work/.grade-out.txt" 2>&1); then
       result=pass
       passes=$((passes + 1))
     else
       result=FAIL
     fi
+    if (cd "$work" && bash "$HERE/odx_grade.sh"); then
+      style=odx-clean
+      clean=$((clean + 1))
+    else
+      style=odx-FAIL
+    fi
     total=$((total + 1))
-    printf '%s\t%s\t%s\t%s\n' "$MODE" "$name" "$trial" "$result"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$MODE" "$name" "$trial" "$result" "$style"
     if [ "${KEEP:-0}" = 1 ] || [ "$result" = FAIL ]; then echo "kept $work"; else rm -rf "$work"; fi
   done
 done
-echo "$MODE: $passes/$total passed"
+echo "$MODE: $passes/$total passed, $clean/$total odx-clean"
