@@ -25,7 +25,7 @@
     {
       "name": "r5-odin",
       "source": "./plugins/r5-odin",
-      "description": "Odin development rules, skills, agent and guard hooks",
+      "description": "Odin rules, knowledge and guard hooks",
       "category": "development",
       "tags": ["odin"]
     },

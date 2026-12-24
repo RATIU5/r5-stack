@@ -1,6 +1,6 @@
 ---
 name: odin
-description: Write, review and debug Odin code (syntax, idioms, errors, tests, verification) with references checked against a real compiler.
+description: Odin knowledge for writing, reviewing and debugging code (syntax, idioms, errors, allocators, FFI), with references checked against a real compiler.
 ---
 
 # Odin
@@ -36,12 +36,8 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 - No implicit numeric conversion. Use `cast(T)x` or `T(x)`.
 - Odin has no `#run`, no exceptions, no `i++`. See the syntax table.
 
-## Debugging
-- Reproduce first. Say what was reproduced and what was not.
-- Claim "compiles", "passes" or "does not leak" only after the command that shows it. Report the command and exit code.
-
-## Verification
-- `odin check <pkg>` with the project's flags (default `-vet -vet-cast -strict-style`), then `odin test <pkg>`, then a real run. Fix the code; never disable a check.
+## Build checks
+- `odin check <pkg>` with the project's flags (default `-vet -vet-cast -strict-style`), and `odin build <pkg> -build-mode:test -out:<temp file>` to compile the tests without running them. Fix the code; never disable a check.
 - With `odx.json` in the project root, read `references/odx.md` before writing code. It says when odx counts as enabled.
 
 ## Reviews

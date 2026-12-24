@@ -24,10 +24,11 @@ For projects with `odx.json` in the project root where `odx --version` runs. Oth
 ## Run it
 - Put the project's pinned compiler on PATH first (`mise.toml`, `odx.json` "odin").
 - Format changed files with the `odinfmt` bundled beside `odx` from `github:RATIU5/odx`: `odinfmt -w <dir>`. `odx init` writes `odx.json` and `odinfmt.json` (4 spaces, no tabs).
-- After large changes, run `odx check --summary-line --max-findings 20`, then `odx test`, which runs the tests under a memory tracker. Report each exit code and the pending count. odx never replaces `odin check` and `odin test`.
-- `odx run [DIR] -- ARGS` runs the program under the tracker. It executes the program, so use it only where a real run is safe. With `--json` or `--sarif`, the program's stdout goes to stderr so stdout stays the report.
+- After changes, run `odx check --summary-line --max-findings 20`. Report its exit code and the pending count. odx never replaces `odin check`.
+- `odx test` runs the tests under a memory tracker. It executes code, so it belongs to testing, not to writing code.
+- `odx run [DIR] -- ARGS` runs the program under the tracker, so it executes the program too. With `--json` or `--sarif`, the program's stdout goes to stderr so stdout stays the report.
 - `--sarif` prints SARIF 2.1.0. `--summary-line` adds a last stdout line `odx-summary key=value ...`. Neither combines with `--json`.
-- Exit 0 is no findings, 1 is findings, 2 is an error, and a signal N that stops odx gives 128+N. On exit 2 report the error code (config, compiler mismatch, or an unpinned mise shim; for example `compiler-mismatch` or `config-invalid`) and fall back to `odin check` and `odin test`; do not skip odx silently, and never retry in a loop.
+- Exit 0 is no findings, 1 is findings, 2 is an error, and a signal N that stops odx gives 128+N. On exit 2 report the error code (config, compiler mismatch, or an unpinned mise shim; for example `compiler-mismatch` or `config-invalid`) and fall back to `odin check`; do not skip odx silently, and never retry in a loop.
 
 ## pending
 - Packages under `pending` in `odx.json` are held back, and `odx check` exits 0 with them unchecked. `odx init` lists every failing package there.

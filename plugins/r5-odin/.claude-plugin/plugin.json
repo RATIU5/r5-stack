@@ -1,7 +1,7 @@
 {
   "name": "r5-odin",
-  "version": "0.2.2",
-  "description": "Odin development rules, skills, agent and guard hooks for Claude Code",
+  "version": "0.3.0",
+  "description": "Odin rules, knowledge and guard hooks for Claude Code",
   "author": {
     "name": "John Memmott",
     "url": "https://github.com/RATIU5"

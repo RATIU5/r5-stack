@@ -4,7 +4,7 @@ My personal Claude Code plugins for various programming languages and tasks.
 
 | Plugin    | What it does                                                                                       |
 | --------- | -------------------------------------------------------------------------------------------------- |
-| `r5-odin` | Rules, skills, an agent and guard hooks for writing Odin, including allocators, C mapping and FFI. |
+| `r5-odin` | Odin rules, knowledge (including allocators, C mapping and FFI) and a comment guard. `r5-code` does the coding, `r5-test` the testing. |
 | `r5-bootstrap` | A skill that audits a repo and sets up what is missing: README, CODEOWNERS, mise, Knope, cocogitto, GitHub Actions, plus a GitHub settings hand-off. |
 | `r5-code` | General coding practices in any language: a `coding` skill and a `coder` agent that writes and builds code without comments and without running it. |
 | `r5-test` | `test-commit` runs a project's tests against a commit in a temporary worktree and explains failures without editing code. |
