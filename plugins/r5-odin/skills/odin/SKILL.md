@@ -10,7 +10,7 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 
 ## First
 - Match the project: read its build script, CI flags, `ols.json`, `odinfmt.json`, test layout and file tags before changing anything.
-- Read and search existing code before writing. Check the compiler: `odin version`, `odin root`.
+- Check the compiler: `odin version`, `odin root`.
 
 ## References (grep headings, read one section)
 - `references/syntax.md`: syntax, control flow, errors, memory basics, constructs other languages emit that fail here.
