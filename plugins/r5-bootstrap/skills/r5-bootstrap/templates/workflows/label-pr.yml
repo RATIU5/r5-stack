@@ -27,4 +27,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: jdx/mise-action@SHA
+        with:
+          install: false
       - run: mise run label:pr
