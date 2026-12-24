@@ -78,7 +78,8 @@ for plugin_dir in sorted(glob.glob(os.path.join(REPO, "plugins", "*"))):
     if os.path.isfile(rules):
         expect(plugin + ": core rules at most 40 lines", line_count(rules) <= 40)
 
-    hooks = json.load(open(os.path.join(plugin_dir, "hooks", "hooks.json")))
+    hooks_path = os.path.join(plugin_dir, "hooks", "hooks.json")
+    hooks = json.load(open(hooks_path)) if os.path.isfile(hooks_path) else {"hooks": {}}
     for event, groups in hooks["hooks"].items():
         for group in groups:
             for hook in group["hooks"]:

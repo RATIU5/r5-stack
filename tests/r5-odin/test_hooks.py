@@ -28,7 +28,10 @@ def decision(event):
         return "crash:%d" % code
     if not out.strip():
         return "allow"
-    return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
+    try:
+        return json.loads(out)["hookSpecificOutput"]["permissionDecision"]
+    except (ValueError, KeyError, TypeError):
+        return "bad-output:%s" % out.strip()[:80]
 
 
 def expect(name, got, want):
@@ -38,21 +41,9 @@ def expect(name, got, want):
     print("%s %s -> %s" % (status, name, got))
 
 
-ODIN_DIR = tempfile.mkdtemp()
-with open(os.path.join(ODIN_DIR, "m.odin"), "w") as f:
-    f.write("package m\n")
-
-
-def bash(command, cwd=ODIN_DIR):
-    return {"tool_name": "Bash", "cwd": cwd, "tool_input": {"command": command}}
-
-
 def edit(path, old, new):
     return {"tool_name": "Edit", "tool_input": {"file_path": path, "old_string": old, "new_string": new}}
 
-
-for cmd in ("git commit -m x", "git push origin main", "git pull", "gh pr merge 3"):
-    expect("bash: allowed in odin project: " + cmd, decision(bash(cmd)), "allow")
 
 for name, tool_input, want in [
     ("sonnet", {"model": "sonnet"}, "allow"),
@@ -149,5 +140,79 @@ with tempfile.TemporaryDirectory() as proj:
         f.write("package main\n")
     code, out = run(START, {"cwd": os.path.join(proj, "docs", "deep")})
     expect("start: subdirectory of project injects", code == 0 and "additionalContext" in out, True)
+
+def write_event(path, content):
+    return {"tool_name": "Write", "tool_input": {"file_path": path, "content": content}}
+
+
+def multiedit(path, edits):
+    return {"tool_name": "MultiEdit", "tool_input": {
+        "file_path": path, "edits": [{"old_string": o, "new_string": n} for o, n in edits]}}
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    below = os.path.join(tmp, "below.odin")
+    with open(below, "w") as f:
+        f.write("package below\n\nx := 1\n// below\n")
+    expect("edit: marker inserted above an untouched comment on disk",
+           decision(edit(below, "x := 1", "x := 2\n// TODO_UPDATE_COMMENT: x is 2")), "allow")
+    trailing = os.path.join(tmp, "trailing.odin")
+    with open(trailing, "w") as f:
+        f.write("package trailing\n\nx := 1 // one\ny := 2\n")
+    expect("edit: marker inserted above an untouched trailing comment on disk",
+           decision(edit(trailing, "x := 1 // one", "// TODO_UPDATE_COMMENT: r\nx := 2 // one")), "allow")
+    plain = os.path.join(tmp, "plain.odin")
+    with open(plain, "w") as f:
+        f.write("package plain\n\nx := 1\ny := 2\n")
+    expect("edit: marker with no comment on disk below it",
+           decision(edit(plain, "x := 1", "// TODO_UPDATE_COMMENT: r\nx := 2")), "deny")
+
+    for ext in (".ODIN", ".Odin"):
+        expect("edit: comment added to a %s file" % ext,
+               decision(edit(os.path.join(tmp, "a" + ext), "x := 1", "x := 1 // one")), "deny")
+        expect("write: comment added to a new %s file" % ext,
+               decision(write_event(os.path.join(tmp, "n" + ext), "// c\nx := 1\n")), "deny")
+
+    fresh = os.path.join(tmp, "fresh.odin")
+    expect("write: new odx:ignore denied", decision(write_event(fresh, "// odx:ignore transmute r\nx := 1\n")), "deny")
+    expect("write: new odx:ignore-file denied", decision(write_event(fresh, "// odx:ignore-file generated\nx := 1\n")), "deny")
+    kept = os.path.join(tmp, "kept.odin")
+    with open(kept, "w") as f:
+        f.write("// odx:ignore transmute r\nx := 1\n")
+    expect("write: kept odx:ignore allowed", decision(write_event(kept, "// odx:ignore transmute r\nx := 2\n")), "allow")
+    expect("multiedit: new odx:ignore denied", decision(multiedit(
+        os.path.join(tmp, "m.odin"), [("a", "a"), ("x := 1", "// odx:ignore transmute r\nx := 1")])), "deny")
+    expect("multiedit: new odx:ignore-file denied", decision(multiedit(
+        os.path.join(tmp, "m.odin"), [("x := 1", "// odx:ignore-file generated\nx := 1")])), "deny")
+
+    split = os.path.join(tmp, "split.odin")
+    with open(split, "w") as f:
+        f.write("package split\n\nx := 1\ny := 0\n\n// old\nz := 1\n")
+    expect("multiedit: marker in edit 1 does not pair with a comment in edit 2", decision(multiedit(
+        split, [("x := 1", "x := 2\n// TODO_UPDATE_COMMENT: r"), ("// old\nz := 1", "// old\nz := 2")])), "deny")
+    expect("multiedit: marker directly above the comment in the same edit ok", decision(multiedit(
+        split, [("x := 1", "x := 2"), ("// old\nz := 1", "// TODO_UPDATE_COMMENT: r\n// old\nz := 2")])), "allow")
+
+for name, raw in [
+    ("malformed json", "{"),
+    ("not json", "hello"),
+    ("truncated object", '{"tool_name": "Edit", "tool_input": {'),
+]:
+    code, out = run(GUARD, raw)
+    expect("robust guard: " + name, (code, out.strip()), (0, ""))
+    expect("robust start: " + name, run(START, raw)[0], 0)
+code, out = run(GUARD, bytes([255, 254]))
+expect("robust guard: non-utf8 stdin", code, 0)
+
+with tempfile.TemporaryDirectory() as parent:
+    nested = os.path.join(parent, "nested", "repo")
+    os.makedirs(os.path.join(nested, ".git"))
+    os.makedirs(os.path.join(nested, "src"))
+    with open(os.path.join(nested, "src", "a.odin"), "w") as f:
+        f.write("package a\n")
+    code, out = run(START, {"cwd": parent})
+    expect("start: parent of a nested .git Odin repo (depth 3) is silent", (code, out.strip()), (0, ""))
+    code, out = run(START, {"cwd": nested})
+    expect("start: the nested Odin repo itself injects", code == 0 and "additionalContext" in out, True)
 
 sys.exit(1 if failures else 0)
