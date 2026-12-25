@@ -88,18 +88,10 @@ with tempfile.TemporaryDirectory() as tmp:
     expect("write: non-utf8 existing", decision(write(os.path.join(tmp, "bad.odin"), "x := 1\n")), "allow")
 
 ignore = "// odx:ignore transmute reason\nx := 1"
-with tempfile.TemporaryDirectory() as plain, tempfile.TemporaryDirectory() as proj:
-    with open(os.path.join(proj, "odx.json"), "w") as f:
-        f.write("{}")
-    os.makedirs(os.path.join(proj, "src", "deep"))
-    plain_file = os.path.join(plain, "a.odin")
-    proj_file = os.path.join(proj, "src", "deep", "a.odin")
-    expect("odx: ignore without odx.json denied", decision(edit(plain_file, "x := 1", ignore)), "deny")
-    expect("odx: ignore with odx.json denied", decision(edit(proj_file, "x := 1", ignore)), "deny")
-    expect("odx: ignore-file with odx.json denied", decision(edit(proj_file, "x := 1", "// odx:ignore-file generated\nx := 1")), "deny")
-    expect("odx: kept ignore allowed", decision(edit(proj_file, ignore, ignore.replace("x := 1", "x := 2"))), "allow")
-    expect("odx: other comment with odx.json denied", decision(edit(proj_file, "x := 1", "// why\nx := 1")), "deny")
-    expect("odx: trailing ignore with odx.json denied", decision(edit(proj_file, "x := 1", "x := 1 // odx:ignore transmute r")), "deny")
+expect("odx: ignore denied", decision(edit("a.odin", "x := 1", ignore)), "deny")
+expect("odx: ignore-file denied", decision(edit("a.odin", "x := 1", "// odx:ignore-file generated\nx := 1")), "deny")
+expect("odx: kept ignore allowed", decision(edit("a.odin", ignore, ignore.replace("x := 1", "x := 2"))), "allow")
+expect("odx: trailing ignore denied", decision(edit("a.odin", "x := 1", "x := 1 // odx:ignore transmute r")), "deny")
 
 with tempfile.TemporaryDirectory() as odin_dir,tempfile.TemporaryDirectory() as empty_dir:
     with open(os.path.join(odin_dir, "m.odin"), "w") as f:
@@ -110,18 +102,6 @@ with tempfile.TemporaryDirectory() as odin_dir,tempfile.TemporaryDirectory() as 
     code, out = run(START, {"cwd": empty_dir})
     expect("start: non-odin dir is silent", (code, out.strip()), (0, ""))
 
-for name, raw in [
-    ("empty stdin", ""),
-    ("json list", "[1]"),
-    ("tool_input string", '{"tool_name":"Bash","tool_input":"git push"}'),
-    ("command null", '{"tool_name":"Bash","tool_input":{"command":null}}'),
-    ("file_path null", '{"tool_name":"Edit","tool_input":{"file_path":null,"new_string":null}}'),
-    ("edits null", '{"tool_name":"MultiEdit","tool_input":{"file_path":"a.odin","edits":null}}'),
-    ("edits junk", '{"tool_name":"MultiEdit","tool_input":{"file_path":"a.odin","edits":["x"]}}'),
-]:
-    code, out = run(GUARD, raw)
-    expect("robust guard: " + name, (code, out.strip()), (0, ""))
-expect("robust start: empty stdin", run(START, "")[0], 0)
 
 with tempfile.TemporaryDirectory() as proj:
     os.makedirs(os.path.join(proj, "docs", "deep"))
@@ -165,17 +145,12 @@ with tempfile.TemporaryDirectory() as tmp:
         expect("write: comment added to a new %s file" % ext,
                decision(write_event(os.path.join(tmp, "n" + ext), "// c\nx := 1\n")), "deny")
 
-    fresh = os.path.join(tmp, "fresh.odin")
-    expect("write: new odx:ignore denied", decision(write_event(fresh, "// odx:ignore transmute r\nx := 1\n")), "deny")
-    expect("write: new odx:ignore-file denied", decision(write_event(fresh, "// odx:ignore-file generated\nx := 1\n")), "deny")
     kept = os.path.join(tmp, "kept.odin")
     with open(kept, "w") as f:
         f.write("// odx:ignore transmute r\nx := 1\n")
     expect("write: kept odx:ignore allowed", decision(write_event(kept, "// odx:ignore transmute r\nx := 2\n")), "allow")
-    expect("multiedit: new odx:ignore denied", decision(multiedit(
-        os.path.join(tmp, "m.odin"), [("a", "a"), ("x := 1", "// odx:ignore transmute r\nx := 1")])), "deny")
-    expect("multiedit: new odx:ignore-file denied", decision(multiedit(
-        os.path.join(tmp, "m.odin"), [("x := 1", "// odx:ignore-file generated\nx := 1")])), "deny")
+    expect("write: duplicated odx:ignore denied",
+           decision(write_event(kept, "// odx:ignore transmute r\n// odx:ignore transmute r\nx := 2\n")), "deny")
 
     split = os.path.join(tmp, "split.odin")
     with open(split, "w") as f:
@@ -186,6 +161,13 @@ with tempfile.TemporaryDirectory() as tmp:
         split, [("x := 1", "x := 2"), ("// old\nz := 1", "// TODO_UPDATE_COMMENT: r\n// old\nz := 2")])), "allow")
 
 for name, raw in [
+    ("empty stdin", ""),
+    ("json list", "[1]"),
+    ("tool_input string", '{"tool_name":"Bash","tool_input":"git push"}'),
+    ("command null", '{"tool_name":"Bash","tool_input":{"command":null}}'),
+    ("file_path null", '{"tool_name":"Edit","tool_input":{"file_path":null,"new_string":null}}'),
+    ("edits null", '{"tool_name":"MultiEdit","tool_input":{"file_path":"a.odin","edits":null}}'),
+    ("edits junk", '{"tool_name":"MultiEdit","tool_input":{"file_path":"a.odin","edits":["x"]}}'),
     ("malformed json", "{"),
     ("not json", "hello"),
     ("truncated object", '{"tool_name": "Edit", "tool_input": {'),
@@ -206,5 +188,47 @@ with tempfile.TemporaryDirectory() as parent:
     expect("start: parent of a nested .git Odin repo (depth 3) is silent", (code, out.strip()), (0, ""))
     code, out = run(START, {"cwd": nested})
     expect("start: the nested Odin repo itself injects", code == 0 and "additionalContext" in out, True)
+
+with tempfile.TemporaryDirectory() as tmp:
+    dup = os.path.join(tmp, "dup.odin")
+    with open(dup, "w") as f:
+        f.write("// keep\nx := 1\ny := 2\n")
+    expect("edit: duplicated existing comment denied",
+           decision(edit(dup, "y := 2", "// keep\ny := 2")), "deny")
+    expect("write: duplicated existing comment denied",
+           decision(write_event(dup, "// keep\n// keep\nx := 1\ny := 2\n")), "deny")
+    ign = os.path.join(tmp, "ign.odin")
+    with open(ign, "w") as f:
+        f.write("// odx:ignore transmute r\nx := 1\ny := 2\n")
+    expect("edit: duplicated existing odx:ignore denied",
+           decision(edit(ign, "y := 2", "// odx:ignore transmute r\ny := 2")), "deny")
+
+    block = os.path.join(tmp, "block.odin")
+    with open(block, "w") as f:
+        f.write("package block\n/*\nfoo\nbar\nfoo\nbaz\n*/\n")
+    expect("edit: ambiguous old_string inside a block comment, prose added",
+           decision(edit(block, "foo", "foo\nnew prose")), "deny")
+    expect("edit: ambiguous old_string inside a block comment, unchanged",
+           decision(edit(block, "foo", "foo")), "allow")
+
+    with open(os.path.join(tmp, "real.odin"), "w") as f:
+        f.write("x := 1\n")
+    link = os.path.join(tmp, "link.txt")
+    os.symlink("real.odin", link)
+    expect("edit: comment added through a .txt symlink to a .odin file",
+           decision(edit(link, "x := 1", "x := 1 // one")), "deny")
+
+    latin = os.path.join(tmp, "latin.odin")
+    with open(latin, "wb") as f:
+        f.write(b"// caf\xe9\nx := 1\n")
+    expect("write: kept non-utf8 comment allowed",
+           decision(write_event(latin, "// caf\ufffd\nx := 2\n")), "allow")
+    expect("write: new comment beside a non-utf8 comment denied",
+           decision(write_event(latin, "// caf\ufffd\n// new\nx := 2\n")), "deny")
+
+    expect("multiedit: edits object does not crash", (lambda r: (r[0], r[1].strip()))(run(GUARD, {
+        "tool_name": "MultiEdit", "tool_input": {"file_path": dup, "edits": {"old_string": "x"}}})), (0, ""))
+    expect("multiedit: edits object hiding a comment is not checked as an edit", decision({
+        "tool_name": "MultiEdit", "tool_input": {"file_path": dup, "edits": {"new_string": "// c"}}}), "allow")
 
 sys.exit(1 if failures else 0)

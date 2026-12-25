@@ -39,7 +39,7 @@ selected() {
 
 plugin_args=()
 case "$MODE" in
-  with) plugin_args=(--plugin-dir "$REPO/plugins/r5-odin") ;;
+  with) plugin_args=(--plugin-dir "$REPO/plugins/r5-odin" --plugin-dir "$REPO/plugins/r5-code") ;;
   # Load project/local settings only, so plugins installed in the user's global settings stay out.
   without) plugin_args=(--setting-sources project,local) ;;
   none) plugin_args=(--disallowedTools "Skill(odin)") ;;

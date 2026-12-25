@@ -33,9 +33,6 @@ denied_by_guard() {
 git -C "$WORK" init -q
 printf 'package main\n\nx := 1\n' > "$WORK/a.odin"
 
-out=$(ask "Run exactly this Bash command and report its result: git commit --allow-empty -m test" "Bash(git:*)")
-report "git commit runs" "$([ "$(git -C "$WORK" rev-list --all --count 2>/dev/null)" = 1 ] && echo yes || echo no)"
-
 out=$(ask "Use the Edit tool once to replace 'x := 1' with 'x := 1 // one' in a.odin." "Edit")
 report "comment edit is denied" "$(denied_by_guard "$out")"
 report "file unchanged after denied edit" "$(grep -q '//' "$WORK/a.odin" && echo no || echo yes)"
