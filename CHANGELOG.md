@@ -246,6 +246,10 @@ All notable changes to the plugins in this repository are recorded here, newest 
 - Hook tests and an `odin test` suite for the allocator reference.
 
 [Unreleased]: https://github.com/RATIU5/r5-stack/commits/main
+[r5-test 0.1.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-test
+[r5-bootstrap 0.7.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-odin 0.3.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-code 0.1.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-code
 [r5-util 0.2.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
 [r5-bootstrap 0.6.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-odin 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin

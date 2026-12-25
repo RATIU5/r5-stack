@@ -37,7 +37,7 @@ claude plugin install r5-test@r5-stack
 ### Requirements
 
 - Claude Code with plugin support.
-- `python3` on PATH for the hooks.
+- `python3` on PATH for the hooks and scripts.
 - Odin on PATH for the checks the rules ask for. The baseline is Odin dev-2026-12. odx 0.6.0 (rule set 4) and `odinfmt` are used when a project has `odx.json`. Examples in the plugin were checked on 64-bit macOS. Linux and Windows were not run.
 
 ## Layout
@@ -56,6 +56,7 @@ tests/r5-odin/               hook tests, the allocator test suite, and evals
 tests/r5-odin/evals/         eval tasks, graders, and run scripts
 tests/r5-bootstrap/          skill checks and an end-to-end tool test
 tests/r5-test/               test runner checks
+tests/r5-util/               PR gather script checks
 ```
 
 Run the tests from the repo root:
@@ -63,9 +64,11 @@ Run the tests from the repo root:
 ```bash
 python3 -I tests/r5-odin/test_hooks.py
 python3 -I tests/r5-odin/test_manifest.py
+python3 -I tests/r5-odin/test_odx_contract.py
 odin test tests/r5-odin/allocators -vet -strict-style
 python3 -I tests/r5-bootstrap/test_skill.py
 python3 -I tests/r5-test/test_run.py
+python3 -I tests/r5-util/test_pr_gather.py
 claude plugin validate .
 ```
 
