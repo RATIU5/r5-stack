@@ -10,25 +10,19 @@ Examples were built with Odin dev-2026-12 and checked with `-vet -vet-cast -stri
 
 ## The C side used for the examples
 ```c
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
 typedef struct { float x, y; } Vec2;
 typedef struct { uint8_t tag; int32_t id; double w; } Rec;
 typedef enum { MODE_A = 1, MODE_B = 4 } Mode;
 typedef int (*visit_fn)(void *user, int v);
-int sum_i32(const int32_t *xs, size_t n) { int s = 0; for (size_t i = 0; i < n; i++) s += xs[i]; return s; }
-Vec2 vec_add(Vec2 a, Vec2 b) { Vec2 r = {a.x + b.x, a.y + b.y}; return r; }
-size_t rec_size(void) { return sizeof(Rec); }
-size_t rec_off_id(void) { return offsetof(Rec, id); }
-size_t rec_off_w(void) { return offsetof(Rec, w); }
-int visit(const int32_t *xs, size_t n, visit_fn f, void *user) { int s = 0; for (size_t i = 0; i < n; i++) s += f(user, xs[i]); return s; }
-char *make_name(int n) { char *p = malloc(32); snprintf(p, 32, "name-%d", n); return p; }
-void free_name(char *p) { free(p); }
-int32_t *make_table(size_t n) { int32_t *p = malloc(n * 4); for (size_t i = 0; i < n; i++) p[i] = (int32_t)(i * i); return p; }
-void fill(int32_t *out, size_t n, Mode m) { for (size_t i = 0; i < n; i++) out[i] = (int32_t)m; }
-unsigned flags_echo(unsigned f) { return f | 8u; }
+int sum_i32(const int32_t *xs, size_t n);
+Vec2 vec_add(Vec2 a, Vec2 b);
+size_t rec_size(void);                  /* sizeof(Rec); rec_off_id and rec_off_w return offsetof */
+int visit(const int32_t *xs, size_t n, visit_fn f, void *user);
+char *make_name(int n);                 /* malloc; the caller frees with free_name */
+void free_name(char *p);
+int32_t *make_table(size_t n);          /* malloc; the caller frees with free */
+void fill(int32_t *out, size_t n, Mode m); /* writes into a buffer the caller owns */
+unsigned flags_echo(unsigned f);       /* returns f | 8u */
 ```
 Build it with `cc -c -O2 lib.c -o lib.o && ar rcs liblib.a lib.o`.
 
