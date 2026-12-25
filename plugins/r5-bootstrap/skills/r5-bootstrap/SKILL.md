@@ -21,19 +21,26 @@ Read the manifests, `mise.toml`, `knope.toml`, `cog.toml`, `.changeset/`, `.gith
 - Language and package manager: `references/lang-*.md`, else "Other languages" in `references/pipeline.md`. An existing project: detect and ask nothing. A new one: ask for language, package manager and kind (app, library, service); defaults are in the language reference. Then `git init -b <branch>` and the language's own init command.
 - Components: one per shippable unit; the name replaces `app`. Ask when unclear.
 - Existing tags, `CHANGELOG.md`, hooks, commitlint or release tooling: `references/migrate.md`. Never run two systems for one job.
-- A `scripts/deploy.sh` that already exists is not a deploy target.
-
-Ask in one message, only what you cannot detect, each with its default: new-project language, package manager and kind; `OWNER/REPO` or `gh repo create` when there is no `origin`; visibility (private); release mode or changelog only, no releases (release); link changelog entries to PRs or commits (yes); starting version when the repo has date-based or no versions; components when unclear; solo or team and `@org/team` (solo); license for a public or new project (none; proprietary/internal is an option); environments (`production`); staging branch (no); deploy target (unknown: skip `deploy` and `promote.yml`); Renovate (no); and the questions `migrate.md` calls for. A new project's API sketch comes last.
+Ask in one message, only what you cannot detect, each with its default:
+- New project: language, package manager and kind. No `origin`: `OWNER/REPO`, or whether to run `gh repo create`.
+- Visibility (private). Release mode, or changelog only with no releases (release). Link changelog entries to PRs or commits (yes).
+- Starting version when the repo has date-based or no versions. Components, when unclear. Solo or team, and `@org/team` (solo). License for a public or new project (none; proprietary/internal is an option).
+- Environments (`production`). Staging branch (no). Renovate (no).
+- Deploy target (unknown: skip `deploy` and `promote.yml`). The questions `migrate.md` calls for.
 
 ## Tools
-For an unfamiliar tool or flag, read `<tool> --help` and `<tool> <subcommand> --help` first (`mise x --`, `pnpm dlx` or `npx` if not installed). Never write a config from memory. Create and change files with the tool (`mise use --pin`, `mise tasks add`) and review the result; copy a template only when no command makes the file. `knope --generate` and `knope document-change` (task `logchange`) are interactive: do not run them, or instruct the user to run them.
+For an unfamiliar tool or flag, read `<tool> --help` and `<tool> <subcommand> --help` first (`mise x --`, `pnpm dlx` or `npx` if not installed). Never write a config from memory.
+Create and change files with the tool (`mise use --pin`, `mise tasks add`) and review the result; copy a template only when no command makes the file. `knope --generate` and `knope document-change` (task `logchange`) are interactive: do not run them, or instruct the user to run them.
 
 ## Set up
 1. `mise use --pin cocogitto github:knope-dev/knope <language tools>`, then `mise lock`. Odin: also set up `odinfmt` and `odinfmt.json` (`references/lang-odin.md`). An existing `mise.lock` keeps its pins: `git diff mise.lock` shows only new tools.
 2. `mise tasks add` (`references/mise.md`): `dev`, `build`, `lint`, `test`, `fmt` where the project has them, plus `lint:title`, `lint:changeset`, `label:pr`, `logchange`, `changelog`, `release:prepare`, `release:publish` (not the `release:*` pair in changelog-only mode), and `deploy` when the target is known. Nothing else. `dev:<name>` only for packages that exist.
 3. Copy `templates/knope.toml`; set components and `versioned_files` (the template default is `package.json`). No links: delete `[release_notes]`. Changelog-only: `references/knope.md`. Seed a starting version with `--override-version`. No `fmt` task: delete the `mise run fmt` steps. `knope --validate` fails before the first commit, so run it after.
 4. Copy `templates/cog.toml` and `templates/scripts/*` to `scripts/`, executable. Install the hook: `mise x -- cog install-hook commit-msg` (`--overwrite` replaces an old one), or inside an existing manager (`references/migrate.md`). Prove it: a bad message must fail to commit.
-5. Copy `templates/workflows/*` to `.github/workflows/`. Replace tokens, pin actions (`references/github.md`), delete steps for tasks that do not exist (a `check` job with no steps goes). No `build` task, nothing to ship, or a private repo without Enterprise Cloud: drop the build, attest and `assets` (`references/pipeline.md`). Changelog-only: skip `release.yml`, `prepare-release.yml` and `promote.yml`. `staging.yml` only with a staging branch (also add `staging` to the `push` branches in `ci.yml`), `promote.yml` only with a deploy target. Map each deploy secret into the `deploy` step with `env: NAME: ${{ secrets.NAME }}`.
+5. Copy `templates/workflows/*` to `.github/workflows/`. Replace tokens, pin actions (`references/github.md`), delete steps for tasks that do not exist (a `check` job with no steps goes).
+   No `build` task, nothing to ship, or a private repo without Enterprise Cloud: drop the build, attest and `assets` (`references/pipeline.md`).
+   Changelog-only: skip `release.yml`, `prepare-release.yml` and `promote.yml`. `staging.yml` only with a staging branch (also add `staging` to the `push` branches in `ci.yml`); `promote.yml` only with a deploy target.
+   Map each deploy secret into the `deploy` step with `env: NAME: ${{ secrets.NAME }}`.
 6. `.gitignore` and the repo files in `references/repo.md`. Add the language's allowlist lines (`references/lang-*.md`). Check: `git ls-files | git check-ignore --no-index --stdin` prints nothing; `git status --porcelain --untracked-files=all` lists no generated files; a probe file (`touch <src>/zz.<ext>`, `git add -A -n`) shows as addable. Delete the probe.
 7. Copy `templates/docs/WORKFLOW.md` to `docs/`, replace `BRANCH`, drop whole sections and Checks rows for skipped parts (release, labels, hook); changelog-only replaces Release with the Changelog section in `references/knope.md`.
 8. Check `mise tasks`, then `mise run lint:title -- "feat(app): x"` passes and `-- "feat: x"` fails.
@@ -51,9 +58,3 @@ For an unfamiliar tool or flag, read `<tool> --help` and `<tool> <subcommand> --
 ## Hand off
 End with `references/handoff.md`, filled with real names, sections in order. Apply nothing to GitHub. Wait for the user to confirm; the workflows fail until the secrets and environments exist.
 
-## References
-- `pipeline.md`: flow, artifacts, environments, staging, pre-releases, monorepo, other languages.
-- `migrate.md`: repos that already have part of the stack, and updates.
-- `mise.md`, `knope.md`, `github.md`: tool details.
-- `repo.md`, `handoff.md`, `lang-node.md`, `lang-odin.md`.
-- `templates/`: `knope.toml`, `cog.toml`, `gitignore`, `odinfmt.json`, `scripts/`, `workflows/`, `docs/WORKFLOW.md`.

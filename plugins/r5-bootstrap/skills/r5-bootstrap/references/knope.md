@@ -30,13 +30,18 @@ web: minor
 
 # Add the thing
 ```
-One `<package>: <type>` line per component. Types: `major`, `minor`, `patch`, and any type in `extra_changelog_sections` (the template adds `docs` and `chore`: own changelog section, patch bump). A package name matching no `[packages.<name>]` is ignored silently. Only changeset files belong in `.changeset/`. Pending changesets are the unreleased changes; the release PR turns them into the next version heading.
+One `<package>: <type>` line per component. Types: `major`, `minor`, `patch`, and any type in `extra_changelog_sections` (the template adds `docs` and `chore`: own changelog section, patch bump).
+A package name matching no `[packages.<name>]` is ignored silently. Only changeset files belong in `.changeset/`.
+Pending changesets are the unreleased changes; the release PR turns them into the next version heading.
 
 ## Record locally
-`mise run changelog` runs the `changelog` workflow (`PrepareRelease`, then `fmt`). Commit `CHANGELOG.md`, the version bump and the deleted changesets in the feature PR. `check-changeset.sh` passes a PR with a new `CHANGELOG.md` version heading and no pending changesets; a changelog edit alone, or a new heading with changesets still pending, fails. In release mode a version recorded this way is tagged when the PR merges, because `release.yml` tags any untagged version. Pre-releases keep their changesets, so locally record stable versions only.
+`mise run changelog` runs the `changelog` workflow (`PrepareRelease`, then `fmt`). Commit `CHANGELOG.md`, the version bump and the deleted changesets in the feature PR.
+`check-changeset.sh` passes a PR with a new `CHANGELOG.md` version heading and no pending changesets; a changelog edit alone, or a new heading with changesets still pending, fails.
+In release mode a version recorded this way is tagged when the PR merges, because `release.yml` tags any untagged version. Pre-releases keep their changesets, so locally record stable versions only.
 
 ## Changelog-only mode
-For "changelog, no releases". `knope.toml` keeps `[packages.<name>]` (no `assets`), `[changes]`, `[release_notes]` when links are wanted, `[github]` only with links, and the `changelog` workflow; delete the `prepare-release` and `release` workflows. Skip `release.yml`, `prepare-release.yml`, `promote.yml`, `RELEASE_TOKEN` and the `release:*` tasks. In `docs/WORKFLOW.md` replace the Release section with:
+For "changelog, no releases". `knope.toml` keeps `[packages.<name>]` (no `assets`), `[changes]`, `[release_notes]` when links are wanted, `[github]` only with links, and the `changelog` workflow; delete the `prepare-release` and `release` workflows.
+Skip `release.yml`, `prepare-release.yml`, `promote.yml`, `RELEASE_TOKEN` and the `release:*` tasks. In `docs/WORKFLOW.md` replace the Release section with:
 ```
 ## Changelog
 Record the changelog in the feature PR: commit the changeset, open the PR, run `mise run changelog`, commit `CHANGELOG.md`, the version bump and the deleted changesets. Nothing is tagged or published.
@@ -55,4 +60,6 @@ Knope has no link switch; `[release_notes] change_templates` in `templates/knope
 Docs: https://knope.tech/reference/config-file/release-notes/, https://knope.tech/recipes/customizing-release-notes/, https://knope.tech/reference/config-file/steps/prepare-release/. Check templates against them, not memory.
 
 ## Release PR
-`prepare-release` switches to branch `release`, runs `PrepareRelease`, commits `chore: prepare release`, force-pushes and runs `CreatePullRequest`. The subject is set in `knope.toml` (commit and PR title) and matched in `prepare-release.yml`; the branch name `release` is set in `knope.toml` and matched in `ci.yml` (`pr-title`, `changeset`). Change each in all its places or none; `test_skill.py` checks they agree. Pushes made with `GITHUB_TOKEN` trigger no workflows, so the release PR needs `RELEASE_TOKEN`. `PrepareRelease` fails when no changeset names a known package; the workflow skips it when `.changeset/*.md` is empty.
+`prepare-release` switches to branch `release`, runs `PrepareRelease`, commits `chore: prepare release`, force-pushes and runs `CreatePullRequest`.
+The subject is set in `knope.toml` (commit and PR title) and matched in `prepare-release.yml`; the branch name `release` is set in `knope.toml` and matched in `ci.yml` (`pr-title`, `changeset`). Change each in all its places or none; `test_skill.py` checks they agree.
+Pushes made with `GITHUB_TOKEN` trigger no workflows, so the release PR needs `RELEASE_TOKEN`. `PrepareRelease` fails when no changeset names a known package; the workflow skips it when `.changeset/*.md` is empty.

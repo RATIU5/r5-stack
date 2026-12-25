@@ -17,16 +17,6 @@ Installed by mise: `mise use --pin odin`. In an `odx` project also pin `"github:
 - `test`: `odin test <pkg> -vet -strict-style`. In an `odx` project, `odx test` runs the tests under a memory tracker.
 - `lint`: `odin check <pkg> -vet -vet-cast -strict-style -vet-nil-deref -vet-uninitialized -vet-atomic-access`. In an `odx` project also run `odx check`.
 - `fmt`: `odinfmt -w -config:odinfmt.json <pkg>`, from the repo root.
-- `fmt:check`: `odinfmt` has no check mode, and without `-w` it prints to stdout and exits 0, so compare each file with the formatter's output. `odinfmt --help` and `odinfmt --check` fail with `Missing_Flag`; `odinfmt -h` prints usage. From the repo root:
-```
-git ls-files -z -- '*.odin' ':!vendor/**' | while IFS= read -r -d '' f; do
-  if ! odinfmt -stdin -config:odinfmt.json < "$f" | cmp -s - "$f"; then
-    printf 'unformatted: %s\n' "$f" >&2
-    exit 1
-  fi
-done
-```
-  It exits 0 when every tracked `.odin` file outside `vendor/` is formatted, and 1 when one differs or cannot be parsed. A missing `odinfmt.json` makes `odinfmt` fall back to tabs, so a 4-space file then fails. Put it in a script when it goes in `mise.toml` (`SKILL.md` Rules).
 - Reuse the project's own flags when it already has them.
 
 ## .gitignore allowlist
