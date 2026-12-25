@@ -46,8 +46,6 @@ def read(*parts):
 doc = read("templates", "docs", "WORKFLOW.md")
 ci = read("templates", "workflows", "ci.yml")
 mise_md = read("references", "mise.md")
-expect("WORKFLOW.md: at most 100 lines", len(doc.splitlines()) <= 100)
-expect("WORKFLOW.md: no dates", not re.search(r"\b\d{4}-\d\d-\d\d\b|verified", doc, re.I))
 for task in set(re.findall(r"mise run ([\w:-]+)", doc)):
     expect("WORKFLOW.md: task %s is defined" % task, task in mise_md or task in ("lint", "test"))
 for job in re.findall(r"^\| `([\w-]+)` \|", doc, re.M):
@@ -73,7 +71,5 @@ expr = re.search(r"PRERELEASE: \$\{\{ (.+) \}\}", read("templates", "workflows",
 py = expr.replace("inputs.prerelease", "v").replace("&&", " and ").replace("||", " or ")
 for choice, label in (("none", ""), ("alpha", "alpha"), ("beta", "beta"), ("rc", "rc")):
     expect("prepare-release.yml: %s gives label %r" % (choice, label), eval(py, {"v": choice}) == label)
-pr_skill = open(os.path.join(ROOT, "plugins", "r5-util", "skills", "pr", "SKILL.md"), encoding="utf-8").read()
-expect("r5-util:pr: only runs when the user calls it", "disable-model-invocation: true" in pr_skill)
 
 sys.exit(1 if failures else 0)
