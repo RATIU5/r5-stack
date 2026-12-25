@@ -12,18 +12,31 @@ TEMPLATE_PATHS = (
     "pull_request_template.md",
 )
 TEMPLATE_DIR = ".github/PULL_REQUEST_TEMPLATE"
+SECTION_BYTES = 32 * 1024
 
 
 def run(args, cwd=None):
     try:
-        done = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=60)
+        done = subprocess.run(args, cwd=cwd, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    except FileNotFoundError:
+        return 127, "", "%s is not installed or not on PATH" % args[0]
     except (OSError, subprocess.TimeoutExpired) as exc:
         return 127, "", str(exc)
     return done.returncode, done.stdout, done.stderr
 
 
 def emit(key, value):
-    print("%s=%s" % (key, value))
+    print("%s=%s" % (key, str(value).replace("\r\n", " ").replace("\r", " ").replace("\n", " ")))
+
+
+def section(title, text):
+    print(title)
+    data = text.encode()
+    if len(data) > SECTION_BYTES:
+        text = data[:SECTION_BYTES].decode("utf-8", "ignore")
+        cut = text.rfind("\n")
+        text = (text[:cut + 1] if cut != -1 else text + "\n") + "[truncated at %d KiB]\n" % (SECTION_BYTES // 1024)
+    sys.stdout.write(text)
 
 
 def stop(reason):
@@ -37,7 +50,8 @@ def find_template(root):
             return rel
     folder = os.path.join(root, TEMPLATE_DIR)
     if os.path.isdir(folder):
-        names = sorted(n for n in os.listdir(folder) if os.path.isfile(os.path.join(folder, n)))
+        names = sorted(n for n in os.listdir(folder)
+                       if not n.startswith(".") and os.path.isfile(os.path.join(folder, n)))
         if len(names) == 1:
             return TEMPLATE_DIR + "/" + names[0]
         if len(names) > 1:
@@ -47,6 +61,8 @@ def find_template(root):
 
 def main():
     code, _, err = run(["gh", "auth", "status"])
+    if code == 127 and err.startswith("gh is not installed"):
+        stop(err)
     if code != 0:
         stop("gh auth status failed: " + (err.strip().splitlines() or ["gh not available"])[0])
     code, out, err = run(["git", "rev-parse", "--show-toplevel"])
@@ -95,35 +111,47 @@ def main():
                 base = ""
     if not base:
         stop("cannot determine the base branch; ask the user")
+    if base.startswith("-") or " " in base:
+        stop("invalid base branch name: %s" % base)
     emit("BASE", base)
 
-    code, _, err = run(["git", "fetch", "origin", base], cwd=root)
+    code, _, err = run(["git", "fetch", "origin", "--", base], cwd=root)
     if code != 0:
         stop("git fetch origin %s failed: %s" % (base, (err.strip().splitlines() or ["unknown error"])[0]))
 
     code, out, _ = run(["git", "rev-parse", "HEAD"], cwd=root)
     head = out.strip()
-    code, out, _ = run(["git", "ls-remote", "--heads", "origin", branch], cwd=root)
-    remote = out.split()[0] if code == 0 and out.split() else ""
+    code, out, _ = run(["git", "ls-remote", "--heads", "origin", "--", branch], cwd=root)
+    remote = ""
+    for line in out.splitlines() if code == 0 else []:
+        sha, _, name = line.partition("\t")
+        if name.strip() == "refs/heads/" + branch:
+            remote = sha
     if remote != head:
         emit("PUSHED", "no")
-        stop("branch is not pushed at HEAD; tell the user to run git push -u origin HEAD")
+        _, out, _ = run(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], cwd=root)
+        upstream = out.strip()
+        if upstream and upstream != "origin/" + branch:
+            stop("origin/%s is missing or not at HEAD; the upstream is %s, and the PR head is the branch of the same name"
+                 % (branch, upstream))
+        stop("origin/%s is missing or not at HEAD; tell the user to run git push -u origin HEAD" % branch)
     emit("PUSHED", "yes")
 
     emit("TEMPLATE", find_template(root))
     emit("KNOPE", "yes" if os.path.isfile(os.path.join(root, "knope.toml")) else "no")
 
-    print("--- COMMITS origin/%s..HEAD" % base)
-    _, out, _ = run(["git", "log", "--oneline", "origin/%s..HEAD" % base], cwd=root)
-    sys.stdout.write(out)
-    print("--- DIFFSTAT origin/%s...HEAD" % base)
-    _, out, _ = run(["git", "diff", "--stat", "origin/%s...HEAD" % base], cwd=root)
-    sys.stdout.write(out)
+    sections = []
+    for title, args in (("--- COMMITS origin/%s..HEAD" % base, ["git", "log", "--oneline", "origin/%s..HEAD" % base]),
+                        ("--- DIFFSTAT origin/%s...HEAD" % base, ["git", "diff", "--stat", "origin/%s...HEAD" % base])):
+        code, out, err = run(args, cwd=root)
+        if code != 0:
+            stop("%s failed: %s" % (" ".join(args[:2]), (err.strip().splitlines() or ["unknown error"])[0]))
+        sections.append((title, out))
     if pr is not None:
-        print("--- CURRENT PR BODY")
-        sys.stdout.write(pr.get("body") or "")
-        if not (pr.get("body") or "").endswith("\n"):
-            print()
+        body = pr.get("body") or ""
+        sections.append(("--- CURRENT PR BODY", body if body.endswith("\n") else body + "\n"))
+    for title, text in sections:
+        section(title, text)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ args = sys.argv[1:]
 if args[:2] == ["auth", "status"]:
     sys.exit(1 if os.environ.get("FAKE_GH_AUTH_FAIL") else 0)
 if args[:2] == ["pr", "list"]:
-    sys.stdout.write(os.environ.get("FAKE_PRS", "[]"))
+    sys.stdout.buffer.write(os.environ.get("FAKE_PRS", "[]").encode("latin-1"))
     sys.exit(0)
 if args[:2] == ["repo", "view"]:
     sys.stdout.write('{"defaultBranchRef": {"name": "%s"}}' % os.environ.get("FAKE_DEFAULT", "trunk"))
@@ -57,8 +57,8 @@ def make_repo(tmp, branch="feature"):
     return work
 
 
-def run_gather(work, bin_dir, **env):
-    e = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"], **env)
+def run_gather(work, bin_dir, path=None, **env):
+    e = dict(os.environ, PATH=path or bin_dir + os.pathsep + os.environ["PATH"], **env)
     done = subprocess.run([sys.executable, "-I", SCRIPT], cwd=work, capture_output=True, text=True, env=e)
     fields = {}
     for line in done.stdout.splitlines():
@@ -140,5 +140,67 @@ with tempfile.TemporaryDirectory() as tmp:
     os.remove(os.path.join(tdir, "two.md"))
     code, out, f = run_gather(work2, bin_dir)
     expect("template folder with one file", f.get("TEMPLATE") == ".github/PULL_REQUEST_TEMPLATE/one.md", f)
+
+
+    # shallow single-branch clone: origin/trunk is absent, so log and diff fail
+    shallow_tmp = os.path.join(tmp, "d")
+    os.makedirs(shallow_tmp)
+    make_repo(shallow_tmp)
+    clone = os.path.join(shallow_tmp, "clone")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--single-branch", "--branch", "feature",
+                    "file://" + os.path.join(shallow_tmp, "remote.git"), clone], check=True, capture_output=True)
+    code, out, f = run_gather(clone, bin_dir)
+    expect("shallow clone: missing base stops instead of empty output",
+           code == 1 and f.get("STOP", "").startswith("git log failed"), out)
+
+    inject_tmp = os.path.join(tmp, "e")
+    os.makedirs(inject_tmp)
+    work3 = make_repo(inject_tmp)
+    marker = os.path.join(tmp, "pwned")
+    prs = json.dumps([{"number": 7, "title": "t", "body": "b", "isDraft": True,
+                       "baseRefName": "--upload-pack=touch %s; git-upload-pack" % marker}])
+    code, out, f = run_gather(work3, bin_dir, FAKE_PRS=prs)
+    expect("base starting with - is rejected", code == 1 and f.get("STOP", "").startswith("invalid base branch"), out)
+    expect("--upload-pack injection does not run", not os.path.exists(marker), out)
+
+    prs = json.dumps([{"number": 7, "title": "feat: a\r\nSTOP=fake", "body": "b", "isDraft": True, "baseRefName": "trunk"}])
+    code, out, f = run_gather(work3, bin_dir, FAKE_PRS=prs)
+    expect("newline in PR title stays on one line", f.get("PR_TITLE") == "feat: a STOP=fake" and "STOP" not in f, out)
+
+    code, out, f = run_gather(work3, bin_dir, FAKE_PRS='[{"number":7,"title":"t\xff","body":"b\xff","isDraft":true,"baseRefName":"trunk"}]'.encode("latin-1").decode("unicode_escape"))
+    expect("invalid UTF-8 from gh does not crash", code == 0 and "b\ufffd" in out, out)
+
+    tdir = os.path.join(work3, ".github", "PULL_REQUEST_TEMPLATE")
+    os.makedirs(tdir)
+    for name in ("one.md", ".DS_Store"):
+        with open(os.path.join(tdir, name), "w") as f2:
+            f2.write("x\n")
+    code, out, f = run_gather(work3, bin_dir)
+    expect(".DS_Store is not a PR template", f.get("TEMPLATE") == ".github/PULL_REQUEST_TEMPLATE/one.md", f)
+
+    nogh = os.path.join(tmp, "nogh")
+    os.makedirs(nogh)
+    os.symlink(shutil.which("git"), os.path.join(nogh, "git"))
+    code, out, f = run_gather(work3, bin_dir, path=nogh)
+    expect("missing gh is not reported as auth failure",
+           code == 1 and f.get("STOP", "").startswith("gh is not installed"), out)
+
+    git(work3, "push", "-q", "origin", ":feature")
+    git(work3, "push", "-q", "-u", "origin", "feature:other-name")
+    code, out, f = run_gather(work3, bin_dir)
+    expect("upstream with another name is named in the stop message",
+           code == 1 and "upstream is origin/other-name" in f.get("STOP", ""), out)
+
+    for i in range(1500):
+        with open(os.path.join(work3, "f%04d-%s.txt" % (i, "n" * 40)), "w") as f2:
+            f2.write("x\n")
+    git(work3, "add", ".")
+    git(work3, "commit", "-q", "-m", "feat: many")
+    git(work3, "push", "-q", "origin", "feature")
+    code, out, f = run_gather(work3, bin_dir)
+    expect("huge diffstat is capped", "[truncated at 32 KiB]" in out and len(out) < 40 * 1024, len(out))
+
+pr_skill = open(os.path.join(REPO, "plugins", "r5-util", "skills", "pr", "SKILL.md"), encoding="utf-8").read()
+expect("r5-util:pr: only runs when the user calls it", "disable-model-invocation: true" in pr_skill)
 
 sys.exit(1 if failures else 0)

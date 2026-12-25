@@ -37,4 +37,4 @@ Fill each template section from the commits and the diff, why before how. Remove
 4. Show the title and a diff of the body. After a yes, `gh pr edit NUMBER --title "<title>" --body-file FILE`. A draft stays a draft, unless the user's request says to go live: then run `gh pr ready NUMBER`.
 
 ## Create
-`gh pr create --draft --base BASE --title "<title>" --body-file FILE`. Print the PR URL.
+`gh pr create --draft --base BASE --title "<title>" --body-file FILE`, omitting `--draft` only when the user asked to go live. Print the PR URL.
