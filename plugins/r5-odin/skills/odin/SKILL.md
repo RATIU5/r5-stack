@@ -28,10 +28,10 @@ A project's pinned compiler wins over this version. Never suggest bumping the co
 - Library procs take an `allocator` parameter and pass it down. A default of `context.allocator` is the caller's allocator, and the call still writes the allocator out. Applications pass the allocator chosen for that lifetime. Never inherit the default heap by accident.
 - Keep `main` thin. Put logic in packages that tests can call.
 - Handle an error where it happens. Translate at package boundaries. Errors are for environment causes, `assert` is for programmer bugs.
-- Tests: `@(test)`, a `defer delete` beside each test allocation, table cases covering every error variant. `odin test` logs leaks as warnings but still exits 0, so read its output.
+- Tests: `@(test)`, a `defer delete` beside each test allocation, table cases covering every error variant.
 
 ## Writing
-- Never write comments. The one exception: `// TODO_UPDATE_COMMENT: <reason>` on its own line directly above an existing comment the code no longer matches. The marker may include that comment or sit directly above it.
+- Never write comments. The one exception: `// TODO_UPDATE_COMMENT: <reason>` on its own line directly above an existing comment the code no longer matches.
 - Name the data shape first. State the allocator and lifetime of each allocation.
 - No implicit numeric conversion. Use `cast(T)x` or `T(x)`.
 - Odin has no `#run`, no exceptions, no `i++`. See the syntax table.
