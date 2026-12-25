@@ -4,6 +4,59 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-test 0.1.0] - 2026-12-24
+
+### Added
+- r5-test: a new plugin with a `test-commit` skill. It runs a project's tests against a commit in a temporary worktree, explains failures without editing code, and can skip commits it has already tested.
+
+## [r5-bootstrap 0.7.0] - 2026-12-24
+
+### Removed
+- r5-bootstrap: the session hook and all its rules. The plugin is now only the skill.
+- r5-bootstrap: the skill no longer adds AI rules to a repository. It never creates or edits `AGENTS.md`, `CLAUDE.md` or other agent instruction files.
+
+## [r5-odin 0.3.0] - 2026-12-24
+
+### Removed
+- r5-odin: the `odin-coder` agent and the `odin-mode` skill. Use `r5-code`, whose `coding` skill loads `r5-odin:odin` for Odin work.
+- r5-odin: the instructions to run tests and programs. The plugin asks for build checks only; `r5-test` runs tests.
+- r5-odin: the general coding advice that `r5-code` covers.
+
+## [r5-code 0.1.0] - 2026-12-24
+
+### Added
+- r5-code: a new plugin with a `coding` skill for general practices and a `coder` agent. Both write code without comments, and build it, tests included, without running it.
+
+## [r5-util 0.2.2] - 2026-12-24
+
+### Changed
+- r5-util: the `pr` skill gathers its preflight facts with `scripts/gather.py`.
+- r5-util: `improve-context` has a shorter description and tighter text.
+
+### Removed
+- r5-util: the unused `rules/core.md`.
+
+## [r5-bootstrap 0.6.2] - 2026-12-24
+
+### Changed
+- r5-bootstrap: Odin projects get `odinfmt` and an `odinfmt.json` that matches odx 0.6.0, with a new template, updated task commands and updated `.gitignore` lines.
+- r5-bootstrap: the audit parts table moved to `references/migrate.md`.
+
+### Fixed
+- r5-bootstrap: fixes to the release, promote, CI, label-pr and prepare-release workflows, the changeset and label scripts, and the migrate commands.
+
+## [r5-odin 0.2.1] - 2026-12-24
+
+### Changed
+- r5-odin: the AI never writes comments. The one exception is `// TODO_UPDATE_COMMENT: <reason>` on the line above an existing comment the code no longer matches. The `TODO-UPDATE-COMMENT` form and its `// ---` line are no longer allowed.
+- r5-odin: odx guidance is updated for odx 0.6.0 and moved to `references/odx.md`: the rules to write to, `odinfmt`, `odx test` and `odx run`, and reporting the `pending` count.
+
+### Fixed
+- r5-odin: the guard blocks new `// odx:ignore` and `// odx:ignore-file` comments, including in odx projects, where it let them through. Existing ones can stay. The human adds new ones.
+
+### Removed
+- r5-odin: rules that are not about Odin: model choice, diff size, pacing, reading before writing, irreversible commands, repo docs and reply length. The guard no longer blocks Fable agent calls. The remaining rules apply to Odin work only.
+
 ## [r5-odin 0.2.0] - 2026-12-22
 
 ### Removed
@@ -193,10 +246,30 @@ All notable changes to the plugins in this repository are recorded here, newest 
 - Hook tests and an `odin test` suite for the allocator reference.
 
 [Unreleased]: https://github.com/RATIU5/r5-stack/commits/main
+[r5-test 0.1.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-test
+[r5-bootstrap 0.7.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-odin 0.3.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-code 0.1.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-code
+[r5-util 0.2.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
+[r5-bootstrap 0.6.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-odin 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-odin 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-odin 0.1.7]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-util 0.2.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
+[r5-bootstrap 0.6.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-util 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-util
+[r5-bootstrap 0.6.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-odin 0.1.6]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-chore 0.1.1]: https://github.com/RATIU5/r5-stack/tree/973cbb8/plugins/r5-chore
+[r5-odin 0.1.5]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
+[r5-bootstrap 0.5.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-bootstrap 0.4.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-bootstrap 0.4.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
+[r5-bootstrap 0.3.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-bootstrap 0.2.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-bootstrap
 [r5-odin 0.1.4]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
-[r5-pipeline 0.1.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-pipeline
-[r5-pipeline 0.1.0]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-pipeline
+[r5-pipeline 0.1.1]: https://github.com/RATIU5/r5-stack/tree/7754931/plugins/r5-pipeline
+[r5-pipeline 0.1.0]: https://github.com/RATIU5/r5-stack/tree/7754931/plugins/r5-pipeline
 [r5-odin 0.1.3]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.1.2]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin
 [r5-odin 0.1.1]: https://github.com/RATIU5/r5-stack/tree/main/plugins/r5-odin

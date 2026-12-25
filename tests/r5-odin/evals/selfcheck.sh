@@ -2,6 +2,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v odin > /dev/null || { echo "odin is not on PATH"; exit 2; }
+command -v odx > /dev/null || { echo "odx is not on PATH"; exit 2; }
 fails=0
 
 report() {
@@ -21,6 +22,8 @@ for task in "$HERE"/tasks/*/; do
   cp -R "$task/solution/." "$work/"
   if (cd "$work" && bash "$task/grade.sh" > /dev/null 2>&1); then result=yes; else result=no; fi
   report "$name: the reference solution passes the grader" "$result"
+  if (cd "$work" && bash "$HERE/odx_grade.sh" > /dev/null 2>&1); then result=yes; else result=no; fi
+  report "$name: the reference solution passes odx" "$result"
   rm -rf "$work"
 done
 

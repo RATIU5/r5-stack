@@ -1,6 +1,6 @@
 # C patterns and their Odin replacements
 
-Examples were checked with Odin dev-2026-10 and `-vet -vet-cast -strict-style`. Statements marked (unconfirmed) were read from source and not run. If in doubt, run a quick check on your machine and compiler.
+Examples were checked with Odin dev-2026-12 and `-vet -vet-cast -strict-style`. Statements marked (unconfirmed) were read from source and not run. If in doubt, run a quick check on your machine and compiler.
 
 ## Stance: data first, allocation per lifetime
 - Design the data before the code. Plain structs in contiguous arrays, one array per kind of thing. Related things refer to each other by index or handle, not by pointer.
@@ -65,7 +65,7 @@ slots_alloc :: proc(slots: ^[dynamic]Slot, item: int) -> Handle {
 			return {u32(i), s.gen}
 		}
 	}
-	append(slots, Slot{live = true, item = item})
+	_ = append(slots, Slot{live = true, item = item})
 	return {u32(len(slots) - 1), 0}
 }
 
@@ -97,12 +97,13 @@ frame :: proc() -> int {
 	mem.arena_init(&arena, buf[:])
 	a := mem.arena_allocator(&arena)
 	nodes := make([dynamic]Node, 0, 16, a)
-	append(&nodes, Node{1, -1})
-	append(&nodes, Node{2, 0})
+	defer delete(nodes)
+	_ = append(&nodes, Node{1, -1})
+	_ = append(&nodes, Node{2, 0})
 	return len(nodes)
 }
 ```
-- No `delete` is needed. The arena memory ends with the buffer. Reset an arena per frame or request instead of freeing items. More kinds in `allocators.md`.
+- The `defer delete(nodes)` releases the dynamic array through the arena allocator. The arena memory itself ends with the buffer. Reset an arena per frame or request instead of freeing items. More kinds in `allocators.md`.
 
 ## Mapping table
 | C pattern | Usual C alternative | Drawback | Odin replacement |
@@ -147,52 +148,14 @@ build :: proc(n: int, allocator := context.allocator) -> (a, b: []int, err: Err)
 - This replaces `goto fail` cleanup. A deferred statement that checks `err` frees on failure and keeps the result on success. On failure the returned slices are freed but not nil, so the caller must ignore them; assigning `a = nil` inside the defer does not reach the caller. Set `err`, then a bare `return`. `return nil, nil, .Too_Big` overwrites `a` and `b` before the defers run, and both leaked.
 - With a tracking allocator, `build(100)` freed everything and `build(2)` left only the caller's two slices.
 
-## Strings
-```odin
-view :: proc(cs: cstring) -> string {
-	return string(cs)
-}
-
-copy_of :: proc(cs: cstring, allocator := context.allocator) -> string {
-	return strings.clone_from_cstring(cs, allocator)
-}
-
-to_c :: proc(s: string) -> cstring {
-	return strings.clone_to_cstring(s, context.temp_allocator)
-}
-```
-- `string(cs)` is a zero-copy view. It is valid as long as the C memory is. `clone_from_cstring` copies. `len(cs)` scans for the NUL: a buffer `abc\0z\0` gave 3.
-- A `string` is not NUL-terminated. Convert with `clone_to_cstring` at the call into C, and free the clone or use the temp allocator.
-
-## Slices, void*, errors
-- Pointer plus length is `[]T`, bounds-checked. `raw_data(xs)` plus `len(xs)` goes to C, and `p[:n]` on a `[^]T` returns a slice without copying.
+## Strings, slices, flags, macros, uninitialized memory
+- C strings, slices passed as pointer plus length, and `bit_set` flags passed to C: see `ffi.md`.
+- `string(cs)` is a zero-copy view, valid as long as the C memory is. `strings.clone_from_cstring` copies. `len(cs)` scans for the NUL: a buffer `abc\0z\0` gave 3. A `string` is not NUL-terminated.
 - `void*` becomes a `union` with a type switch for a closed set, `$T` parameters for one algorithm over many types, and `rawptr` only for user data and C callbacks, converted with `cast(^T)`. Syntax in `syntax.md`.
 - `errno` and out-params become a last error return and `or_return`. `build(100)` returned `.Too_Big` and `build(2)` returned `.None`. Syntax in `syntax.md`.
-
-## Flags
-```odin
-Flag :: enum c.uint {
-	Read  = 0,
-	Write = 1,
-	Exec  = 2,
-}
-Flags :: bit_set[Flag;c.uint]
-```
-- `{.Read, .Write}`, `.Write in f`, `card(f)`. `size_of(Flags)` is 4.
-- `cast(c.uint)f` is an error ("Cannot cast"). Pass the `bit_set` straight to a C procedure that takes the integer; see `ffi.md`.
-
-## Macros and #ifdef
+- `{.Read, .Write}`, `.Write in f`, `card(f)`. `size_of(Flags)` is 4. `cast(c.uint)f` is an error ("Cannot cast").
 - `LIMIT :: #config(LIMIT, 8)` (declared in the `build` example) is overridden with `-define:LIMIT=2`. With 2, `build(4)` returned `.Too_Big`.
-- `when ODIN_OS == .Darwin {} else {}` selects code at compile time. Declarations are order-independent at package scope, so no forward declarations.
-
-## Uninitialized memory
-```odin
-scratch :: proc() -> int {
-	buf: [8]byte = ---
-	buf = {}
-	return len(buf)
-}
-```
+- Declarations are order-independent at package scope, so no forward declarations. Compile-time selection with `when`: see `syntax.md`.
 - Variables are zeroed. `= ---` skips zeroing and leaves garbage. Use it only when the next statement overwrites all of it.
 
 ## Known gaps

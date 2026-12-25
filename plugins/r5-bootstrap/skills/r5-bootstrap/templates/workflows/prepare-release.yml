@@ -25,7 +25,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    if: "github.ref == 'refs/heads/BRANCH' && !startsWith(github.event.head_commit.message, 'chore: prepare release')"
+    if: "github.ref == 'refs/heads/BRANCH' && (github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore: prepare release'))"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,7 +38,7 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
       - uses: jdx/mise-action@SHA
       - id: pending
-        run: if find .changeset -name '*.md' 2> /dev/null | grep -q .; then echo found=true >> "$GITHUB_OUTPUT"; fi
+        run: if find .changeset -name '*.md' ! -name README.md 2> /dev/null | grep -q .; then echo found=true >> "$GITHUB_OUTPUT"; fi
       - if: steps.pending.outputs.found == 'true'
         run: mise run release:prepare -- ${PRERELEASE:+--prerelease-label "$PRERELEASE"}
         env:

@@ -1,8 +1,10 @@
 import json
 import os
+import re
 import sys
+from collections import Counter
 
-COMMENT_EXEMPT = ("// TODO-UPDATE-COMMENT", "// ---")
+UPDATE_MARKER = re.compile(r"\s*// TODO_UPDATE_COMMENT: \S")
 ODX_IGNORE = "// odx:ignore"
 
 
@@ -21,17 +23,10 @@ def text_of(value):
     return value if isinstance(value, str) else ""
 
 
-def comment_lines(text, odx):
+def scan(text, depth=0, quote=None):
+    """Comment lines in text, plus the block-comment depth and open quote at its end."""
     found = []
-    depth = 0
-    quote = None
     for line in text.splitlines():
-        stripped = line.lstrip()
-        if depth == 0 and quote is None:
-            if odx and stripped.startswith(ODX_IGNORE):
-                continue
-            if stripped.startswith(COMMENT_EXEMPT):
-                continue
         in_block = depth > 0
         start = None
         i = 0
@@ -73,66 +68,117 @@ def comment_lines(text, odx):
             found.append(line.strip())
         elif start is not None:
             found.append(line[start:].strip())
-    return found
+    return found, depth, quote
 
 
-def in_odx_project(path):
-    directory = os.path.dirname(os.path.abspath(path))
-    while True:
-        if os.path.isfile(os.path.join(directory, "odx.json")):
-            return True
-        parent = os.path.dirname(directory)
-        if parent == directory:
-            return False
-        directory = parent
-
-
-def added_comments(old, new, odx):
-    remaining = comment_lines(old, odx)
-    added = []
-    for comment in comment_lines(new, odx):
-        if comment in remaining:
-            remaining.remove(comment)
-        else:
-            added.append(comment)
-    return added
+def comment_lines(text, state=(0, None)):
+    return scan(text, state[0], state[1])[0]
 
 
 def read_file(path):
     try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            return f.read()
-    except (OSError, ValueError):
+        with open(path, "rb") as f:
+            return f.read().decode("utf-8", "surrogateescape")
+    except OSError:
         return ""
 
 
-def check_agent(tool_input):
-    if "fable" in text_of(tool_input.get("model")).lower():
-        deny("the fable model is never allowed; use haiku, sonnet or opus")
+def plain(text):
+    """Map bytes that are not UTF-8 to U+FFFD, as a tool that replaces them would show them."""
+    return "".join("\ufffd" if "\udc80" <= c <= "\udcff" else c for c in text)
 
 
-def edit_pairs(tool_name, tool_input):
-    path = text_of(tool_input.get("file_path"))
-    if tool_name == "Write":
-        return [(read_file(path), text_of(tool_input.get("content")))]
-    if tool_name == "MultiEdit":
-        edits = tool_input.get("edits")
-        edits = [e for e in edits if isinstance(e, dict)] if isinstance(edits, list) else []
-        return [(text_of(e.get("old_string")), text_of(e.get("new_string"))) for e in edits]
-    return [(text_of(tool_input.get("old_string")), text_of(tool_input.get("new_string")))]
+def resolve(path, cwd):
+    if path and not os.path.isabs(path):
+        return os.path.join(cwd if isinstance(cwd, str) and cwd else os.getcwd(), path)
+    return path
 
 
-def check_edit(tool_name, tool_input):
-    path = text_of(tool_input.get("file_path"))
-    if not path.endswith(".odin"):
+def locate(disk, old):
+    """(state before old, first line after old); None when old is not in disk."""
+    if not disk or not old:
+        return None
+    starts = []
+    at = disk.find(old)
+    while at >= 0:
+        starts.append(at)
+        at = disk.find(old, at + 1)
+    if not starts:
+        return None
+    if len(starts) > 1:
+        # Ambiguous: assume a block comment if any occurrence is inside one.
+        inside = any(scan(disk[:at])[1] for at in starts)
+        return (1 if inside else 0, None), ""
+    at = starts[0]
+    _, depth, quote = scan(disk[:at])
+    end = at + len(old)
+    rest = disk[end:]
+    at_line_end = disk[end - 1] == "\n" or rest == "" or rest.startswith("\n")
+    if not at_line_end:
+        return (depth, quote), ""
+    if end > 0 and disk[end - 1] != "\n" and not rest.startswith("\n"):
+        nl = rest.find("\n")
+        rest = rest[nl + 1:] if nl >= 0 else ""
+    elif rest.startswith("\n"):
+        rest = rest[1:]
+    after = rest.split("\n", 1)[0] if rest else ""
+    return (depth, quote), after
+
+
+def without_markers(text, known, after=""):
+    lines = text.splitlines()
+    kept = []
+    for i, line in enumerate(lines):
+        if i + 1 < len(lines):
+            below = comment_lines(lines[i + 1])
+        else:
+            below = comment_lines(after)
+        if UPDATE_MARKER.match(line) and any(c in known for c in below):
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def added_comments(pairs, known):
+    """Comments that the edits add beyond the copies they replace, counted per comment text."""
+    before, after = Counter(), Counter()
+    for old, new, where in pairs:
+        state, line_after = where if where else ((0, None), "")
+        before.update(comment_lines(old, state))
+        after.update(comment_lines(without_markers(new, known, line_after), state))
+    added = []
+    for comment, count in after.items():
+        added += [comment] * max(0, count - before[comment])
+    return added
+
+
+def check_edit(tool_name, tool_input, cwd):
+    path = resolve(text_of(tool_input.get("file_path")), cwd)
+    if not path.lower().endswith(".odin") and not os.path.realpath(path).lower().endswith(".odin"):
         return
-    pairs = edit_pairs(tool_name, tool_input)
-    old = "\n".join(p[0] for p in pairs)
-    new = "\n".join(p[1] for p in pairs)
-    added = added_comments(old, new, in_odx_project(path))
+    disk = plain(read_file(path))
+    if tool_name == "Write":
+        pairs = [(disk, plain(text_of(tool_input.get("content"))), None)]
+    else:
+        if tool_name == "MultiEdit":
+            edits = tool_input.get("edits")
+            edits = [e for e in edits if isinstance(e, dict)] if isinstance(edits, list) else []
+        else:
+            edits = [tool_input]
+        pairs = []
+        for e in edits:
+            old = plain(text_of(e.get("old_string")))
+            pairs.append((old, plain(text_of(e.get("new_string"))), locate(disk, old)))
+    known = set(comment_lines(disk))
+    for old, _, _ in pairs:
+        known.update(comment_lines(old))
+    added = added_comments(pairs, known)
+    if any(comment.startswith(ODX_IGNORE) for comment in added):
+        deny("odx ignore comments are not allowed (the human adds them); fix the code instead")
     if added:
-        deny("new comment lines in .odin code are not allowed (the human writes comments): "
-             + " | ".join(added[:3]))
+        deny("new comment lines in .odin code are not allowed (the human writes comments). The one "
+             "exception is `// TODO_UPDATE_COMMENT: <reason>` on its own line directly above an "
+             "existing comment: " + " | ".join(added[:3]))
 
 
 def main():
@@ -143,10 +189,8 @@ def main():
     tool_input = event.get("tool_input")
     if not isinstance(tool_input, dict):
         return
-    if tool_name in ("Agent", "Task"):
-        check_agent(tool_input)
-    elif tool_name in ("Edit", "Write", "MultiEdit"):
-        check_edit(tool_name, tool_input)
+    if tool_name in ("Edit", "Write", "MultiEdit"):
+        check_edit(tool_name, tool_input, event.get("cwd"))
 
 
 try:

@@ -1,6 +1,6 @@
 # Odin and the C ABI
 
-Examples were built with Odin dev-2026-10 and checked with `-vet -vet-cast -strict-style`, linking a C library built from the source below. Results were observed on 64-bit macOS; Linux and Windows were not run. Statements marked (unconfirmed) were not run. If in doubt, run a quick check on your machine and compiler.
+Examples were built with Odin dev-2026-12 and checked with `-vet -vet-cast -strict-style`, linking a C library built from the source below. Results were observed on 64-bit macOS; Linux and Windows were not run. Statements marked (unconfirmed) were not run. If in doubt, run a quick check on your machine and compiler.
 
 ## Stance
 - Bind only the procedures and types the program needs, by hand. A generator exists (`odin-c-bindgen`) but was not run for this skill (unconfirmed).
@@ -10,25 +10,19 @@ Examples were built with Odin dev-2026-10 and checked with `-vet -vet-cast -stri
 
 ## The C side used for the examples
 ```c
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
 typedef struct { float x, y; } Vec2;
 typedef struct { uint8_t tag; int32_t id; double w; } Rec;
 typedef enum { MODE_A = 1, MODE_B = 4 } Mode;
 typedef int (*visit_fn)(void *user, int v);
-int sum_i32(const int32_t *xs, size_t n) { int s = 0; for (size_t i = 0; i < n; i++) s += xs[i]; return s; }
-Vec2 vec_add(Vec2 a, Vec2 b) { Vec2 r = {a.x + b.x, a.y + b.y}; return r; }
-size_t rec_size(void) { return sizeof(Rec); }
-size_t rec_off_id(void) { return offsetof(Rec, id); }
-size_t rec_off_w(void) { return offsetof(Rec, w); }
-int visit(const int32_t *xs, size_t n, visit_fn f, void *user) { int s = 0; for (size_t i = 0; i < n; i++) s += f(user, xs[i]); return s; }
-char *make_name(int n) { char *p = malloc(32); snprintf(p, 32, "name-%d", n); return p; }
-void free_name(char *p) { free(p); }
-int32_t *make_table(size_t n) { int32_t *p = malloc(n * 4); for (size_t i = 0; i < n; i++) p[i] = (int32_t)(i * i); return p; }
-void fill(int32_t *out, size_t n, Mode m) { for (size_t i = 0; i < n; i++) out[i] = (int32_t)m; }
-unsigned flags_echo(unsigned f) { return f | 8u; }
+int sum_i32(const int32_t *xs, size_t n);
+Vec2 vec_add(Vec2 a, Vec2 b);
+size_t rec_size(void);                  /* sizeof(Rec); rec_off_id and rec_off_w return offsetof */
+int visit(const int32_t *xs, size_t n, visit_fn f, void *user);
+char *make_name(int n);                 /* malloc; the caller frees with free_name */
+void free_name(char *p);
+int32_t *make_table(size_t n);          /* malloc; the caller frees with free */
+void fill(int32_t *out, size_t n, Mode m); /* writes into a buffer the caller owns */
+unsigned flags_echo(unsigned f);       /* returns f | 8u */
 ```
 Build it with `cc -c -O2 lib.c -o lib.o && ar rcs liblib.a lib.o`.
 
@@ -80,7 +74,7 @@ foreign libc {
 | `T *` (one) | `^T` | 8 |
 | `T *` (array) | `[^]T` | 8 |
 | `void *` | `rawptr` | 8 |
-- Sizes are. Use the `c.*` names in foreign declarations so a different platform picks its own width. Use plain `i32` and `f32` for your own data.
+- Sizes above are for 64-bit macOS. Use the `c.*` names in foreign declarations so a different platform picks its own width. Use plain `i32` and `f32` for your own data.
 - A string literal converts to `cstring` implicitly. A `string` variable does not: "Cannot assign value 's' of type 'string' to 'cstring'".
 
 ## Structs and layout
@@ -171,7 +165,7 @@ run_visit :: proc(xs: []i32) -> int {
 	return st.calls
 }
 ```
-- A `proc "c"` has no `context`. Using `fmt` or an allocator in it is an error until `context` is assigned.
+- A `proc "c"` has no `context`. Using `fmt` or an allocator in it is an error until `context` is assigned. In an exported procedure that allocates or prints, set `context = runtime.default_context()` once, at the start, as `counter_new` and `counter_free` do below.
 - `context = runtime.default_context()` works but resets `context.allocator` to the default heap. Pass the caller's `context` through the user-data pointer instead, as above. `visit` called back four times and returned 20.
 - The user-data pointer must outlive the call. Taking `&st` of a local is fine when C does not keep it.
 - A callback registered with C and called later needs state that lives that long. Allocate it from the lifetime's arena, not per registration.
@@ -218,12 +212,10 @@ Use `.so` for the shared library on Linux.
 - Write the C header by hand and compile a C caller in a test. Header generation from Odin was not checked (unconfirmed).
 - Only a C caller was run. Other languages bind the same symbols through their own C FFI (unconfirmed).
 
-## odx projects
-- `transmute` and `#no_bounds_check` are banned. Reinterpret with `cast` or restructure the data. An ignore needs the user's approval.
-- C-ABI names must be snake_case, Ada_Case or SCREAMING_CASE. Keep the C symbol with `link_name` and rename the Odin field or procedure.
-- odx checks only darwin_arm64 and linux_amd64. Windows-only foreign code is not checked.
-
 ## Checks before claiming a binding works
 - `#assert` on every foreign struct size and offset, and one C-side `sizeof` helper compared at run time for new structs.
 - Link and call each foreign procedure once from a test.
 - `odin check` does not verify that a symbol exists. A wrong `link_name` fails at link time.
+
+## odx projects
+- odx rules for C-ABI names, `transmute` and targets are in `odx.md`. Read that page only when the project has `odx.json`.

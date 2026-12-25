@@ -1,6 +1,6 @@
 # Allocators
 
-Examples were checked with Odin dev-2026-10. Statements marked (unconfirmed) were read from `core/mem`, `core/mem/virtual` or `base/runtime` source and not run. Everything else was observed by running it. If in doubt, run a quick check on your machine and compiler. Names are `mem.*` (`core:mem`), `vmem.*` (`core:mem/virtual`).
+Examples were checked with Odin dev-2026-12. Statements marked (unconfirmed) were read from `core/mem`, `core/mem/virtual` or `base/runtime` source and not run. Everything else was observed by running it. If in doubt, run a quick check on your machine and compiler. Names are `mem.*` (`core:mem`), `vmem.*` (`core:mem/virtual`).
 
 ## Rules
 - Do not default every allocation to `context.allocator`. Pick the allocator from the lifetime and size behavior of the data, then pass it explicitly.
@@ -8,7 +8,7 @@ Examples were checked with Odin dev-2026-10. Statements marked (unconfirmed) wer
 - Put `#+vet explicit-allocators` at the top of files that must never use the implicit one. `make([]int, 4)` then fails: "Parameter 'allocator' ... must be explicitly provided".
 - Free what you allocate with the same allocator. Arenas free in bulk, so skip per-item `delete` on them.
 - Any performance claim needs a measurement with `core:time` or a benchmark, on the real build flags. See Measuring.
-- Zero-initialization is the default: `make`, `new` and the arenas zero memory. `mem.alloc_bytes_non_zeroed` does not (first byte 170 from a dirty buffer vs 0).
+- Zero-initialization is the default: `make`, `new` and most arenas zero memory. `mem.alloc_bytes_non_zeroed` does not, and a `vmem.Arena` over a caller buffer does not zero that buffer (first byte 170 from a dirty buffer vs 0).
 
 ## Complexity ladder (try the top rung first)
 1. Static: size known at compile time, lives for the whole program. A global `table: Table` or `[N]T` array, zeroed by default. No allocator, no free.
@@ -37,37 +37,37 @@ Resizable arrays that `realloc` move data and break pointers. Prefer fixed capac
 | Unknown, small program | `context.allocator` (libc heap) |
 
 ## Catalog
-Columns per entry: pattern, lifetime and reset, fragmentation, cost, threads, alignment and zeroing, failure modes, pros and cons, choose when.
+Details per allocator; the decision table above says when to choose each.
 
 ### mem.Arena
-Fixed buffer you own: `mem.arena_init(&a, buf[:])`, `mem.arena_allocator(&a)`. Bump only; `free(p, a)` returns `Mode_Not_Implemented`, reclaim with `mem.arena_free_all`. None internally, O(1) alloc, no per-allocation header. Not thread safe (unconfirmed). Zeroes on `Alloc`; padding counts toward the offset. Returns `Out_Of_Memory` when full; resize copies to new space and wastes the old block. Pro: simplest, cheapest, stable pointers. Con: fixed size, no early free. Choose for bounded per-task data on the stack or a static buffer.
+Fixed buffer you own: `mem.arena_init(&a, buf[:])`, `mem.arena_allocator(&a)`. Bump only; `free(p, a)` returns `Mode_Not_Implemented`, reclaim with `mem.arena_free_all`. None internally, O(1) alloc, no per-allocation header. Not thread safe (unconfirmed). Zeroes on `Alloc`; padding counts toward the offset. Returns `Out_Of_Memory` when full; resize copies to new space and wastes the old block. Pro: simplest, cheapest, stable pointers. Con: fixed size, no early free.
 
 ### vmem.Arena (growing, static, buffer kinds)
-`vmem.arena_init_growing`, `arena_init_static(&a, reserved, commit_size)`, `arena_init_buffer`; destroy with `vmem.arena_destroy`. Bump over reserved pages; static reserves one range (default 1 GiB) and commits lazily (unconfirmed); growing chains blocks (1 MiB minimum). Reset with `vmem.arena_free_all`, `arena_static_reset_to`, or scope with `vmem.arena_temp_begin` and `arena_temp_end`. Locked with a mutex on allocation (unconfirmed), so it is safe to share but pays for the lock; `arena_alloc_unguarded` skips it. Memory comes zeroed from the OS and is zeroed again on reset. The buffer kind does not zero your buffer: allocations from a dirty buffer come back dirty (first byte 170). Errors from reserve or commit propagate; the Linux and Darwin paths differ on odd errno values (unconfirmed). Pro: huge address space, stable pointers, no copying. Con: page-granular; reset cost grows with used bytes. Choose as the default arena for level, request and frame data.
+`vmem.arena_init_growing`, `arena_init_static(&a, reserved, commit_size)`, `arena_init_buffer`; destroy with `vmem.arena_destroy`. Bump over reserved pages; static reserves one range (default 1 GiB) and commits lazily (unconfirmed); growing chains blocks (1 MiB minimum). Reset with `vmem.arena_free_all`, `arena_static_reset_to`, or scope with `vmem.arena_temp_begin` and `arena_temp_end`. Locked with a mutex on allocation (unconfirmed), so it is safe to share but pays for the lock; `arena_alloc_unguarded` skips it. Memory comes zeroed from the OS and is zeroed again on reset. The buffer kind does not zero your buffer: allocations from a dirty buffer come back dirty (first byte 170). Errors from reserve or commit propagate; the Linux and Darwin paths differ on odd errno values (unconfirmed). Pro: huge address space, stable pointers, no copying. Con: page-granular; reset cost grows with used bytes.
 
 ### mem.Scratch
 `mem.scratch_init(&s, size, backing)`, `scratch_destroy`. Ring-style bump with a backing buffer from the backup allocator. A request that does not fit wraps to offset 0 and silently invalidates earlier allocations; requests larger than the whole buffer go to the backup allocator and are tracked as leaks. Only the latest allocation can be rolled back; freeing others is a no-op (unconfirmed). Not thread safe (unconfirmed). Pro: never fails for small scratch use. Con: silent invalidation; only safe when old results are dead by the next wrap. Choose for rotating temporary buffers, with a size bound you know.
 
 ### mem.Stack and mem.Small_Stack
-`mem.stack_init(&s, buf[:])` and `small_stack_init`. LIFO. `Stack` frees only the latest allocation; freeing an earlier one returns `Invalid_Pointer`. `Small_Stack` frees any interior pointer and discards everything after it (offset returned to 0 after freeing the first of two); max alignment 128 and one-byte headers (unconfirmed). Stack has a 16-byte header per allocation. No fragmentation, O(1). Not thread safe (unconfirmed). Pro: cheap nested lifetimes. Con: must free in order; small stack never grows in place (unconfirmed). Choose for call-tree-shaped lifetimes.
+`mem.stack_init(&s, buf[:])` and `small_stack_init`. LIFO. `Stack` frees only the latest allocation; freeing an earlier one returns `Invalid_Pointer`. `Small_Stack` frees any interior pointer and discards everything after it (offset returned to 0 after freeing the first of two); max alignment 128 and one-byte headers (unconfirmed). Stack has a 16-byte header per allocation. No fragmentation, O(1). Not thread safe (unconfirmed). Pro: cheap nested lifetimes. Con: must free in order; small stack never grows in place (unconfirmed).
 
 ### mem.Dynamic_Arena
-`mem.dynamic_arena_init(&a, block_allocator, array_allocator)`, `dynamic_arena_destroy`, `dynamic_arena_reset`, `dynamic_arena_free_all`. Fixed-size blocks (default 64 KiB) from a backing allocator. Requests of 8000, 65536 and 200000 bytes all succeeded. `free` returns `Mode_Not_Implemented`. Reset keeps unused blocks for reuse (unconfirmed). Tail of a block is abandoned when a request does not fit (unconfirmed). Not thread safe (unconfirmed). Pro: grows without a virtual-memory setup. Con: slack at block ends. Choose when you want growth but not `core:mem/virtual`.
+`mem.dynamic_arena_init(&a, block_allocator, array_allocator)`, `dynamic_arena_destroy`, `dynamic_arena_reset`, `dynamic_arena_free_all`. Fixed-size blocks (default 64 KiB) from a backing allocator. Requests of 8000, 65536 and 200000 bytes all succeeded. `free` returns `Mode_Not_Implemented`. Reset keeps unused blocks for reuse (unconfirmed). Tail of a block is abandoned when a request does not fit (unconfirmed). Not thread safe (unconfirmed). Pro: grows without a virtual-memory setup. Con: slack at block ends.
 
 ### mem.Buddy_Allocator
-`mem.buddy_allocator_init(&b, buf, alignment)`. Power-of-two blocks split and coalesce; the buffer length must be a power of two and the buffer aligned to at least 16, otherwise a runtime assertion fires. Frees coalesce; double free is accepted silently. Internal fragmentation up to a factor of two; low external fragmentation. Alignment is fixed at init (per-call alignment ignored on `Alloc`) (unconfirmed). Not thread safe (unconfirmed). Choose for mixed sizes with individual frees in a fixed arena where predictable fragmentation matters.
+`mem.buddy_allocator_init(&b, buf, alignment)`. Power-of-two blocks split and coalesce; the buffer length must be a power of two and the buffer aligned to at least 16, otherwise a runtime assertion fires. Frees coalesce; double free is accepted silently. Internal fragmentation up to a factor of two; low external fragmentation. Alignment is fixed at init (per-call alignment ignored on `Alloc`) (unconfirmed). Not thread safe (unconfirmed).
 
 ### mem.Rollback_Stack
-`mem.rollback_stack_init_buffered(&s, buf[:])` or `rollback_stack_init_dynamic`. Stack with out-of-order frees: freeing the last allocation rolls back through freed ones; a double free returns `Invalid_Pointer`. 8-byte header per allocation (unconfirmed). Not thread safe (unconfirmed). Choose when frees are mostly ordered but not guaranteed.
+`mem.rollback_stack_init_buffered(&s, buf[:])` or `rollback_stack_init_dynamic`. Stack with out-of-order frees: freeing the last allocation rolls back through freed ones; a double free returns `Invalid_Pointer`. 8-byte header per allocation (unconfirmed). Not thread safe (unconfirmed).
 
 ### tlsf.Allocator (core:mem/tlsf)
-General-purpose two-level segregated fit over a buffer or growing pools: O(1) alloc and free, 8-byte header per block, bounded fragmentation (unconfirmed). Free merges neighbors; a double free asserts (unconfirmed). No lock (unconfirmed). Choose for a real-time general allocator with individual frees.
+General-purpose two-level segregated fit over a buffer or growing pools: O(1) alloc and free, 8-byte header per block, bounded fragmentation (unconfirmed). Free merges neighbors; a double free asserts (unconfirmed). No lock (unconfirmed).
 
 ### mem.Tracking_Allocator
 Wraps another allocator and records every live allocation. `mem.tracking_allocator_init(&t, context.allocator)`, `mem.tracking_allocator(&t)`, `tracking_allocator_destroy`. Entries are in `t.allocation_map` (live) and `t.bad_free_array` when `t.bad_free_callback = mem.tracking_allocator_bad_free_callback_add_to_array`; a double free then yields 1 bad-free entry. The default callback panics (unconfirmed). Mutex protected (unconfirmed). One map entry per live allocation, so use it in debug builds only.
 
 ### mem.Mutex_Allocator
-`mem.mutex_allocator_init(&m, backing)`, `mem.mutex_allocator(&m)`. Serializes every call on one mutex over any backing allocator (unconfirmed); compiles and runs. Choose to share a single-threaded arena across threads when contention is low.
+`mem.mutex_allocator_init(&m, backing)`, `mem.mutex_allocator(&m)`. Serializes every call on one mutex over any backing allocator (unconfirmed); compiles and runs.
 
 ### mem.panic_allocator and mem.nil_allocator
 `mem.panic_allocator()` panics on any allocation or free: assert that a region never allocates. `mem.nil_allocator()` returns an empty result with no error; `runtime.nil_allocator` instead returns `Out_Of_Memory` (unconfirmed).
@@ -79,7 +79,6 @@ guard := runtime.default_temp_allocator_temp_begin()
 buf := make([]byte, 1024, context.temp_allocator)
 fmt.println(len(buf))
 runtime.default_temp_allocator_temp_end(guard)
-free_all(context.temp_allocator)
 ```
 Scope temp use with begin and end, or call `free_all` at a known point (end of frame, end of request). Never store a temp pointer past that point. A library must not call `free_all(context.temp_allocator)` for its caller.
 
@@ -93,20 +92,26 @@ Free_Node :: struct {
 
 Pool :: struct {
 	chunk_size: int,
+	alignment:  int,
 	free_head:  ^Free_Node,
 	region:     []byte,
 	used:       int,
 }
 
-pool_init :: proc(p: ^Pool, region: []byte, chunk_size: int) {
-	p.chunk_size = max(chunk_size, size_of(Free_Node))
-	p.region = region
-	p.free_head = nil
-	p.used = 0
+pool_init :: proc(pool: ^Pool, region: []byte, chunk_size: int, alignment := align_of(rawptr)) {
+	align := max(alignment, align_of(Free_Node))
+	pool.alignment = align
+	pool.chunk_size = mem.align_forward_int(max(chunk_size, size_of(Free_Node)), align)
+	start := uintptr(raw_data(region))
+	aligned := mem.align_forward_uintptr(start, uintptr(align))
+	skip := int(aligned - start)
+	pool.region = region[skip:] if skip < len(region) else nil
+	pool.free_head = nil
+	pool.used = 0
 }
 
-pool_allocator :: proc(p: ^Pool) -> mem.Allocator {
-	return {procedure = pool_proc, data = p}
+pool_allocator :: proc(pool: ^Pool) -> mem.Allocator {
+	return {procedure = pool_proc, data = pool}
 }
 
 pool_proc :: proc(
@@ -120,24 +125,24 @@ pool_proc :: proc(
 	[]byte,
 	mem.Allocator_Error,
 ) {
-	p := cast(^Pool)allocator_data
+	pool := cast(^Pool)allocator_data
 	switch mode {
 	case .Alloc, .Alloc_Non_Zeroed:
-		if size > p.chunk_size {
+		if size > pool.chunk_size || alignment > pool.alignment {
 			return nil, .Invalid_Argument
 		}
 		chunk: rawptr
-		if p.free_head != nil {
-			chunk = p.free_head
-			p.free_head = p.free_head.next
+		if pool.free_head != nil {
+			chunk = pool.free_head
+			pool.free_head = pool.free_head.next
 		} else {
-			if p.used + p.chunk_size > len(p.region) {
+			if pool.used + pool.chunk_size > len(pool.region) {
 				return nil, .Out_Of_Memory
 			}
-			chunk = &p.region[p.used]
-			p.used += p.chunk_size
+			chunk = &pool.region[pool.used]
+			pool.used += pool.chunk_size
 		}
-		bytes := mem.byte_slice(chunk, p.chunk_size)
+		bytes := mem.byte_slice(chunk, pool.chunk_size)
 		if mode == .Alloc {
 			mem.zero_slice(bytes)
 		}
@@ -147,12 +152,12 @@ pool_proc :: proc(
 			return nil, nil
 		}
 		node := cast(^Free_Node)old_memory
-		node.next = p.free_head
-		p.free_head = node
+		node.next = pool.free_head
+		pool.free_head = node
 		return nil, nil
 	case .Free_All:
-		p.free_head = nil
-		p.used = 0
+		pool.free_head = nil
+		pool.used = 0
 		return nil, nil
 	case .Resize, .Resize_Non_Zeroed:
 		return nil, .Mode_Not_Implemented
@@ -178,7 +183,11 @@ Frame_Arenas :: struct {
 
 frames_init :: proc(f: ^Frame_Arenas, reserve: uint) -> (err: mem.Allocator_Error) {
 	vmem.arena_init_static(&f.arenas[0], reserve) or_return
-	vmem.arena_init_static(&f.arenas[1], reserve) or_return
+	err = vmem.arena_init_static(&f.arenas[1], reserve)
+	if err != nil {
+		vmem.arena_destroy(&f.arenas[0])
+		return err
+	}
 	return nil
 }
 
@@ -222,6 +231,4 @@ Run in a release build, repeat, take the best, and print a checksum so the work 
 - Scope a swap with `context.allocator = a` inside a block; it is restored at scope exit.
 
 ## odx projects
-- `transmute` and `#no_bounds_check` are banned: prefer `cast` or restructure. An `odx:ignore` needs the user's approval.
-- C-ABI names must be snake_case, Ada_Case or SCREAMING_CASE; use `link_name` for symbols and rename fields.
-- odx checks darwin_arm64 and linux_amd64 only.
+- odx rules for allocators, names and the C ABI are in `odx.md`. Read that page only when the project has `odx.json`.

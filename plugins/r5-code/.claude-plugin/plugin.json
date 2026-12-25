@@ -1,0 +1,13 @@
+{
+  "name": "r5-code",
+  "version": "0.1.0",
+  "description": "General coding practices for Claude Code: a skill and a coder agent that writes and builds code without comments or test runs",
+  "author": {
+    "name": "John Memmott",
+    "url": "https://github.com/RATIU5"
+  },
+  "repository": "https://github.com/RATIU5/r5-stack",
+  "homepage": "https://github.com/RATIU5/r5-stack",
+  "license": "MIT",
+  "keywords": ["code", "coding", "practices"]
+}

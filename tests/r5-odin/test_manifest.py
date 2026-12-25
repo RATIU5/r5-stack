@@ -40,6 +40,17 @@ def changelog_version(plugin):
 
 marketplace = json.load(open(os.path.join(REPO, ".claude-plugin", "marketplace.json")))
 listed = {p["name"]: p["source"] for p in marketplace["plugins"]}
+expected = {"r5-bootstrap", "r5-code", "r5-odin", "r5-test", "r5-util"}
+folders = {os.path.basename(d) for d in glob.glob(os.path.join(REPO, "plugins", "*")) if os.path.isdir(d)}
+expect("plugins: exact set", folders == expected)
+expect("marketplace: exact set", set(listed) == expected)
+for name, source in sorted(listed.items()):
+    expect("marketplace %s: source folder exists" % name, os.path.isdir(os.path.join(REPO, source)))
+
+code = os.path.join(REPO, "plugins", "r5-code")
+expect("r5-code: plugin.json exists", os.path.isfile(os.path.join(code, ".claude-plugin", "plugin.json")))
+expect("r5-code: skills/coding/SKILL.md exists", os.path.isfile(os.path.join(code, "skills", "coding", "SKILL.md")))
+expect("r5-code: agents/coder.md exists", os.path.isfile(os.path.join(code, "agents", "coder.md")))
 
 for plugin_dir in sorted(glob.glob(os.path.join(REPO, "plugins", "*"))):
     plugin = os.path.basename(plugin_dir)
@@ -58,8 +69,7 @@ for plugin_dir in sorted(glob.glob(os.path.join(REPO, "plugins", "*"))):
         description = fields.get("description", "")
         expect("%s skill %s: one-sentence description" % (plugin, name), description.endswith(".") and description.count(". ") == 0)
         expect("%s skill %s: at most 60 lines" % (plugin, name), line_count(skill) <= 60)
-        if name.endswith("-mode"):
-            expect("%s skill %s: manual only" % (plugin, name), fields.get("disable-model-invocation") == "true")
+        expect("%s skill %s: at most 8 KiB" % (plugin, name), os.path.getsize(skill) <= 8 * 1024)
 
     for reference in glob.glob(os.path.join(plugin_dir, "skills", "*", "references", "*.md")):
         expect("%s: %s at most 250 lines" % (plugin, os.path.basename(reference)), line_count(reference) <= 250)
@@ -78,7 +88,8 @@ for plugin_dir in sorted(glob.glob(os.path.join(REPO, "plugins", "*"))):
     if os.path.isfile(rules):
         expect(plugin + ": core rules at most 40 lines", line_count(rules) <= 40)
 
-    hooks = json.load(open(os.path.join(plugin_dir, "hooks", "hooks.json")))
+    hooks_path = os.path.join(plugin_dir, "hooks", "hooks.json")
+    hooks = json.load(open(hooks_path)) if os.path.isfile(hooks_path) else {"hooks": {}}
     for event, groups in hooks["hooks"].items():
         for group in groups:
             for hook in group["hooks"]:

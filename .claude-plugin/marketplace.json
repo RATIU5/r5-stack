@@ -9,16 +9,30 @@
   },
   "plugins": [
     {
+      "name": "r5-test",
+      "source": "./plugins/r5-test",
+      "description": "Run a project's tests against a commit in a temporary worktree and explain the failures",
+      "category": "development",
+      "tags": ["test", "testing", "commit"]
+    },
+    {
+      "name": "r5-code",
+      "source": "./plugins/r5-code",
+      "description": "General coding practices: a skill and a coder agent that writes and builds code without comments or test runs",
+      "category": "development",
+      "tags": ["code", "coding", "practices"]
+    },
+    {
       "name": "r5-odin",
       "source": "./plugins/r5-odin",
-      "description": "Odin development rules, skills, agent and guard hooks",
+      "description": "Odin rules, knowledge and guard hooks",
       "category": "development",
       "tags": ["odin"]
     },
     {
       "name": "r5-bootstrap",
       "source": "./plugins/r5-bootstrap",
-      "description": "Bootstrap and audit a GitHub repo: repo files, mise, Knope, cocogitto, GitHub Actions",
+      "description": "Bootstrap, migrate and audit a GitHub repository for Claude Code: repo files, workflow doc, mise, Knope, cocogitto and GitHub Actions, then a settings hand-off",
       "category": "development",
       "tags": ["bootstrap", "release", "ci", "mise", "knope"]
     },
@@ -27,7 +41,7 @@
       "source": "./plugins/r5-util",
       "description": "Utility skills: improve LLM context docs, draft PRs",
       "category": "development",
-      "tags": ["util", "docs", "context", "pr"]
+      "tags": ["util", "docs", "context", "claude-md", "agents-md", "audit", "pr"]
     }
   ]
 }

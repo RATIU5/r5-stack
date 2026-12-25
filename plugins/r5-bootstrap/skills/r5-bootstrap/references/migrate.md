@@ -2,6 +2,21 @@
 
 One flow for a new repo, a repo with part of the stack, and a repo set up by an earlier run. The end state is the same: every part of the audit table complete or `skipped (reason)`.
 
+## Audit parts
+| Part | Present when |
+|---|---|
+| Source and toolchain | a language manifest or source files; `mise.toml` |
+| `.gitignore` | allowlist form (`*` first, then `!` lines) |
+| README, LICENSE | `README*`, `LICENSE*` exist; LICENSE only when the user names one |
+| CODEOWNERS | `.github/CODEOWNERS` |
+| `.editorconfig` | file exists |
+| `SECURITY.md` | exists; offer only for a public repo |
+| Renovate | `renovate.json`; add only when the user says yes. An existing Dependabot config counts as `different` |
+| Workflow doc | `docs/WORKFLOW.md` |
+| Commit and PR checks | `cog.toml`, `scripts/lint-commit.sh`, `scripts/check-changeset.sh`, a working commit-msg hook, `pr-title` and `changeset` jobs |
+| Release | `knope.toml`, `release.yml`, `prepare-release.yml`; changelog-only: `knope.toml` with a `changelog` workflow |
+| Housekeeping | `label-pr.yml`, `stale.yml` |
+
 ## Mode
 - Nothing exists: set up every part (`SKILL.md` Set up).
 - Some parts exist or are incomplete: migrate.
@@ -11,7 +26,7 @@ One flow for a new repo, a repo with part of the stack, and a repo set up by an 
 Run in bash. `T` is this skill's `templates/` folder.
 ```
 T=<skill dir>/templates; B=<branch>; O=<owner>; R=<repo>
-render() { sed -E "s/@SHA//; s/BRANCH/$B/g; s/OWNER/$O/g; s/REPO([^A-Z]|\$)/$R\\1/g" "$1"; }
+render() { sed -E "s/@SHA//; s/BRANCH/$B/g; s/OWNER/$O/g; s/REPO([^A-Z]|$)/$R\\1/g" "$1"; }
 diff <(sed -E 's/@[0-9a-f]{40}//' .github/workflows/ci.yml) <(render $T/workflows/ci.yml)
 ```
 Repeat for every managed file: workflows, `knope.toml`, `cog.toml`, `scripts/*`, `docs/WORKFLOW.md`. Project values (component names, `versioned_files`, deploy steps) differ on purpose. Class each part:
@@ -44,17 +59,25 @@ Send one message listing every `partial` and `different` part with the diff or g
 
 ## Part rules
 - **Workflows we manage** (an earlier template of ours): the template wins; show the diff. A job the old template had and the new one lacks (`commits`): show it, default replace, name the replacement. Say when a dropped job did work, such as a build step.
-- **The user's own workflow**: add the missing jobs under the template ids (`pr-title`, `changeset`, `check`), keep their jobs. These top-level keys change how their jobs run, so show them and ask: `pull_request.types` including `edited`, `merge_group`, `env.MISE_LOCKED`, `permissions`, `concurrency`. Add `if: github.event.action != 'edited'` to their jobs. Reuse the user's SHA for an action they already pin. After asking, rewrite their inline commands as `mise run` tasks (extra checks go into the nearest task), hoist step `env` to the job, and set `persist-credentials: false` on `actions/checkout`. Flag branch-name conditions; never carry them over silently.
+- **The user's own workflow**: add the missing jobs under the template ids (`pr-title`, `changeset`, `check`), keep their jobs.
+  These top-level keys change how their jobs run, so show them and ask: `pull_request.types` including `edited`, `merge_group`, `env.MISE_LOCKED`, `permissions`, `concurrency`.
+  Add `if: github.event.action != 'edited'` to their jobs. Reuse the user's SHA for an action they already pin.
+  After asking, rewrite their inline commands as `mise run` tasks (extra checks go into the nearest task), hoist step `env` to the job, and set `persist-credentials: false` on `actions/checkout`.
+  Flag branch-name conditions; never carry them over silently.
 - **mise tasks**: add missing tasks with `mise tasks add`. Never rename existing tasks; map the template step to the existing one.
 - **knope.toml**: add missing keys (`extra_changelog_sections`, `[release_notes]`, the `changelog` workflow, other workflows, `assets` when a `build` task exists). Check every regex `versioned_files` entry against the one in `references/knope.md`; fix a missing suffix group. Keep existing packages and versions. With existing history `knope --validate` works at once.
-- **CHANGELOG.md**: Knope inserts a release above the first `## X.Y.Z (date)` heading. Rewrite `## [X.Y.Z] - date` headings to that form after showing the lines. Date-headed entries (`## 2026.10.01`) need no rewrite: Knope inserts `## X.Y.Z (date)` above them and leaves them untouched. Convert an `[Unreleased]` or `## Unreleased` section into `.changeset/*.md` files, one per bullet (`# <short title>`, the bullet as the body), then remove it.
+- **CHANGELOG.md**: Knope inserts a release above the first `## X.Y.Z (date)` heading. Rewrite `## [X.Y.Z] - date` headings to that form after showing the lines.
+  Date-headed entries (`## 2026.10.01`) need no rewrite: Knope inserts `## X.Y.Z (date)` above them and leaves them untouched.
+  Convert an `[Unreleased]` or `## Unreleased` section into `.changeset/*.md` files, one per bullet (`# <short title>`, the bullet as the body), then remove it.
 - **`.changeset/README.md`**: Knope fails on a file without front matter. Ask; default delete.
 - **README, LICENSE, CODEOWNERS**: never overwrite. Add missing sections after asking.
 - **`docs/WORKFLOW.md`**: merge missing sections after asking; keep the project's own.
 - **`.gitignore`** (last): convert to the allowlist form.
   A pure allowlist has `*`, `!*/` and only `!` lines, no deny lines. Delete nested `.gitignore` files that only deny.
   1. Copy `templates/gitignore` over `.gitignore`, then add the language lines from `references/lang-*.md`.
-  2. Add every tracked file it hides, anchored. Root files: `git ls-files | git check-ignore --no-index --stdin | grep -v / | sed 's|^|!/|' >> .gitignore`. Folders: open a whole folder (`!/.github/**`) only when it holds no generated output. Otherwise add file types from what is tracked: `for d in $(git ls-files | git check-ignore --no-index --stdin | grep / | cut -d/ -f1 | sort -u); do git ls-files "$d" | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort -u | sed "s|^|!/$d/**/*.|"; done >> .gitignore`.
+  2. Add every tracked file it hides, anchored. Root files: `git ls-files | git check-ignore --no-index --stdin | grep -v / | sed 's|^|!/|' >> .gitignore`.
+     Folders: open a whole folder (`!/.github/**`) only when it holds no generated output. Otherwise add file types from what is tracked:
+     `git ls-files | git check-ignore --no-index --stdin | grep / | cut -d/ -f1 | sort -u | while IFS= read -r d; do git ls-files "$d" | sed -n 's/.*\.\([A-Za-z0-9]*\)$/\1/p' | sort -u | sed "s|^|!/$d/**/*.|"; done >> .gitignore`.
   3. Repeat the `check-ignore` command; it must print nothing. Add leftovers by hand.
   4. `git status --porcelain --untracked-files=all` must list no generated files. Ask only if it lists untracked files that may be wanted.
   5. Formatters and linters read `.gitignore`: rerun `fmt` and `lint`.

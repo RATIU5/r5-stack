@@ -1,6 +1,6 @@
 # Odin syntax and idioms
 
-Examples were checked with Odin dev-2026-10 using `odin check -vet -vet-cast -strict-style`, `odin run` and `odin test`. Statements marked (error) are compiler messages seen there. If in doubt, run a quick check on your compiler.
+Examples were checked with Odin dev-2026-12 using `odin check -vet -vet-cast -strict-style`, `odin run` and `odin test`. Statements marked (error) are compiler messages seen there. If in doubt, run a quick check on your compiler.
 
 ## Declarations
 ```odin
@@ -87,11 +87,11 @@ find :: proc(xs: []int, want: int) -> (index: int, found: bool) #optional_ok {
 ```odin
 xs := make([dynamic]int, context.allocator)
 defer delete(xs)
-append(&xs, 1, 2, 3)
-p := new(Point)
-defer free(p)
-s := strings.clone("hi")
-defer delete(s)
+_ = append(&xs, 1, 2, 3)
+p := new(Point, context.allocator)
+defer free(p, context.allocator)
+s, _ := strings.clone("hi", context.allocator)
+defer delete(s, context.allocator)
 ```
 - `append` takes a pointer to the array. `delete` frees slices, strings, dynamic arrays, maps. `free` frees `new` results.
 - A `string` is pointer plus length. `s[0]` is a `u8`, not a string (error if assigned to `string`).
@@ -134,7 +134,7 @@ add_works :: proc(t: ^testing.T) {testing.expect_value(t, 1 + 1, 2)}
 | `Vec<int>` | `Vec(int)` | syntax error |
 | `if (x := 1) {}` | `if x := 1; x > 0 {}` | syntax error |
 | `cap(slice)` | `len(slice)` or a dynamic array | 'cap' is not supported |
-| `x: int = 3.5` | `x: int = 3` or `f32` | truncated to int |
+| `x: int = 3.5` | `x: int = 3` or `f32` | error: '3.5' truncated to 'int' |
 | `sizeof(T)`, `(int)x` | `size_of(T)`, `int(x)` | idiom |
 | Rust `match`, `Option<T>` | `switch`, `Maybe(T)` | idiom |
 | Go `for range` | `for x in xs` | idiom |

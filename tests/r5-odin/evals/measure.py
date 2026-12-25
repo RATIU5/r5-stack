@@ -1,18 +1,28 @@
 import argparse
 import json
 import os
+import resource
 import signal
 import subprocess
 import sys
 import time
 
+# ru_maxrss is in bytes on macOS and kilobytes on Linux.
+RSS_UNIT_BYTES = 1 if sys.platform == "darwin" else 1024
 
-def rss_mb(pid):
+
+def group_rss_mb(pgid):
+    """Current RSS of every process in the group, in MB (live check for the memory limit)."""
     try:
-        out = subprocess.run(["ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True, timeout=2).stdout
-        return int(out.strip()) / 1024 if out.strip() else 0.0
+        out = subprocess.run(["ps", "-o", "rss=", "-g", str(pgid)], capture_output=True, text=True, timeout=2).stdout
+        return sum(int(v) for v in out.split()) / 1024
     except (subprocess.SubprocessError, ValueError):
         return 0.0
+
+
+def peak_rss_mb():
+    """Peak RSS of terminated, waited-for children, including grandchildren and processes too fast to poll."""
+    return resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * RSS_UNIT_BYTES / (1024 * 1024)
 
 
 def kill_group(proc):
@@ -34,13 +44,11 @@ def main():
         print(json.dumps({"error": "no command"}))
         return 2
     start = time.time()
-    peak = 0.0
     killed = None
     with open(args.out, "w") as out:
         proc = subprocess.Popen(command, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
         while proc.poll() is None:
-            peak = max(peak, rss_mb(proc.pid))
-            if peak > args.max_mb:
+            if group_rss_mb(proc.pid) > args.max_mb:
                 killed = "memory"
             elif time.time() - start > args.timeout:
                 killed = "timeout"
@@ -49,6 +57,10 @@ def main():
                 proc.wait()
                 break
             time.sleep(0.02)
+    proc.wait()
+    peak = peak_rss_mb()
+    if killed is None and peak > args.max_mb:
+        killed = "memory"
     print(json.dumps({
         "exit": proc.returncode,
         "peak_rss_mb": round(peak, 1),

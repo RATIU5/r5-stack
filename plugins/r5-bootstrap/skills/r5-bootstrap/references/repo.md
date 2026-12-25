@@ -46,7 +46,7 @@ trim_trailing_whitespace = true
 indent_style = INDENT
 indent_size = SIZE
 ```
-Node: `space`, `2`. Odin: `tab`, no `indent_size`. Otherwise copy the style of existing files or drop both indent lines. Match a formatter config when present.
+Node: `space`, `2`. Odin with `odx`, or with the `odx` `odinfmt.json` (4 spaces, `tabs: false`): `space`, `4`. Odin only when the repo keeps a tab-based `odinfmt.json` and does not use `odx`: `tab`, no `indent_size`. Otherwise copy the style of existing files or drop both indent lines. Match a formatter config when present.
 
 ## Renovate
 Renovate is the only dependency updater offered, never Dependabot. Only on a yes. `renovate.json`:
