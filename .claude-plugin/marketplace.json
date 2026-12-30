@@ -9,6 +9,13 @@
   },
   "plugins": [
     {
+      "name": "r5-aim",
+      "source": "./plugins/r5-aim",
+      "description": "A project's decision principles, measurable goals and evidence-based verdicts on new ideas",
+      "category": "development",
+      "tags": ["principles", "goals", "research"]
+    },
+    {
       "name": "r5-test",
       "source": "./plugins/r5-test",
       "description": "Run a project's tests against a commit in a temporary worktree and explain the failures",

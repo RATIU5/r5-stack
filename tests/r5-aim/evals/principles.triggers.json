@@ -1,0 +1,25 @@
+{
+  "skill": "principles",
+  "test_cases": [
+    {
+      "input": "create design principles for this project",
+      "should_trigger": true
+    },
+    {
+      "input": "what would we do here on this tradeoff?",
+      "should_trigger": true
+    },
+    {
+      "input": "check this architecture change against our principles",
+      "should_trigger": true
+    },
+    {
+      "input": "fix the typo in the readme",
+      "should_trigger": false
+    },
+    {
+      "input": "write a unit test for the login function",
+      "should_trigger": false
+    }
+  ]
+}

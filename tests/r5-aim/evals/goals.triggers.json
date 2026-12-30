@@ -1,0 +1,29 @@
+{
+  "skill": "goals",
+  "test_cases": [
+    {
+      "input": "define project goals",
+      "should_trigger": true
+    },
+    {
+      "input": "is this good enough?",
+      "should_trigger": true
+    },
+    {
+      "input": "how do we measure success of the restore path?",
+      "should_trigger": true
+    },
+    {
+      "input": "before optimizing latency",
+      "should_trigger": true
+    },
+    {
+      "input": "fix the typo in the readme",
+      "should_trigger": false
+    },
+    {
+      "input": "write a unit test",
+      "should_trigger": false
+    }
+  ]
+}

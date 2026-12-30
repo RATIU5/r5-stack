@@ -1,0 +1,33 @@
+{
+  "skill": "vet",
+  "test_cases": [
+    {
+      "name": "cheapest_check_first",
+      "input": "We should add server-side thumbnail generation to speed up restores.",
+      "assertions": [
+        "Restates as falsifiable claim against goals and principles",
+        "Checks principles first (possible reject without experiment)",
+        "Chooses cheapest falsifying rung before full build",
+        "Ends with exactly one verdict"
+      ]
+    },
+    {
+      "name": "required_verdict_and_note",
+      "input": "Research whether switching to a new storage backend is worth it.",
+      "assertions": [
+        "Leads with a single verdict (adopt/adapt/reject/ask)",
+        "Cites specific P<n> and G<n> IDs",
+        "Records evidence with reproducible method",
+        "Writes a note in docs/research for a hard-to-reverse ask"
+      ]
+    },
+    {
+      "name": "no_verdict_fails",
+      "input": "I looked into the idea and it seems promising based on some benchmarks.",
+      "assertions": [
+        "Does not accept a summary without a verdict",
+        "Requires evidence and a decision"
+      ]
+    }
+  ]
+}

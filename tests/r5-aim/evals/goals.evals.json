@@ -1,0 +1,34 @@
+{
+  "skill": "goals",
+  "test_cases": [
+    {
+      "name": "define_project_goals",
+      "input": "Define measurable goals for this new photo backup app.",
+      "assertions": [
+        "Creates 3-5 project goals with metric, baseline, target, guardrail, and method",
+        "Starts from user outcomes not implementation",
+        "Baselines are measured not imagined",
+        "Uses G<n> stable IDs"
+      ]
+    },
+    {
+      "name": "judge_change_against_goal",
+      "input": "I optimized the restore path. Is it better?",
+      "assertions": [
+        "Loads docs/GOALS.md",
+        "Reports before/after numbers with guardrail",
+        "Names the goal by ID",
+        "Rejects vague 'should be faster' claims"
+      ]
+    },
+    {
+      "name": "guardrail_breach",
+      "input": "Latency improved but success rate dropped from 99.5% to 97%.",
+      "assertions": [
+        "Flags the guardrail breach",
+        "Does not declare the change done",
+        "Escalates as tradeoff for principles review"
+      ]
+    }
+  ]
+}

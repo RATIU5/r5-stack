@@ -1,0 +1,13 @@
+{
+  "name": "r5-aim",
+  "version": "0.1.0",
+  "description": "A project's decision principles, measurable goals and evidence-based verdicts on new ideas",
+  "author": {
+    "name": "John Memmott",
+    "url": "https://github.com/RATIU5"
+  },
+  "repository": "https://github.com/RATIU5/r5-stack",
+  "homepage": "https://github.com/RATIU5/r5-stack",
+  "license": "MIT",
+  "keywords": ["principles", "goals", "metrics", "research", "decisions"]
+}

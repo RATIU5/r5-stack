@@ -4,6 +4,12 @@ All notable changes to the plugins in this repository are recorded here, newest 
 
 ## [Unreleased]
 
+## [r5-aim 0.1.0] - 2026-12-29
+
+### Added
+- r5-aim: a new plugin with three skills. `principles` keeps a project's ranked decision rules, `goals` keeps measurable success criteria, and `vet` gives a verdict on a new idea from the cheapest check that could prove it wrong.
+- r5-aim: a session hook that, in a project with `docs/PRINCIPLES.md` or `docs/GOALS.md`, tells Claude to read them before deciding a tradeoff.
+
 ## [r5-test 0.1.0] - 2026-12-24
 
 ### Added

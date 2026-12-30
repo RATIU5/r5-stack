@@ -6,6 +6,7 @@ My personal Claude Code plugins for various programming languages and tasks.
 | --------- | -------------------------------------------------------------------------------------------------- |
 | `r5-odin` | Odin rules, knowledge (including allocators, C mapping and FFI) and a comment guard. `r5-code` does the coding, `r5-test` the testing. |
 | `r5-bootstrap` | A skill that audits a repo and sets up what is missing: README, CODEOWNERS, mise, Knope, cocogitto, GitHub Actions, plus a GitHub settings hand-off. |
+| `r5-aim` | A project's foundation. `principles` keeps its decision rules, `goals` its success measures, and `vet` judges new ideas against both. A session hook points Claude at the files when they exist. |
 | `r5-code` | General coding practices in any language: a `coding` skill and a `coder` agent that writes and builds code without comments and without running it. |
 | `r5-test` | `test-commit` runs a project's tests against a commit in a temporary worktree and explains failures without editing code. |
 | `r5-util` | Utility skills. `improve-context` audits and improves CLAUDE.md, AGENTS.md and other LLM context docs. `pr` creates or updates a draft PR. |
@@ -21,6 +22,7 @@ In Claude Code:
 /plugin install r5-util@r5-stack
 /plugin install r5-code@r5-stack
 /plugin install r5-test@r5-stack
+/plugin install r5-aim@r5-stack
 ```
 
 Or from a shell:
@@ -32,6 +34,7 @@ claude plugin install r5-bootstrap@r5-stack
 claude plugin install r5-util@r5-stack
 claude plugin install r5-code@r5-stack
 claude plugin install r5-test@r5-stack
+claude plugin install r5-aim@r5-stack
 ```
 
 ### Requirements
@@ -52,11 +55,13 @@ plugins/r5-bootstrap/        repo bootstrap plugin
 plugins/r5-util/             utility skills plugin
 plugins/r5-code/             general coding plugin
 plugins/r5-test/             commit testing plugin
+plugins/r5-aim/              principles, goals and vetting plugin
 tests/r5-odin/               hook tests, the allocator test suite, and evals
 tests/r5-odin/evals/         eval tasks, graders, and run scripts
 tests/r5-bootstrap/          skill checks and an end-to-end tool test
 tests/r5-test/               test runner checks
 tests/r5-util/               PR gather script checks
+tests/r5-aim/                hook test, and skill eval and trigger cases (no runner)
 ```
 
 Run the tests from the repo root:
@@ -69,6 +74,7 @@ odin test tests/r5-odin/allocators -vet -strict-style
 python3 -I tests/r5-bootstrap/test_skill.py
 python3 -I tests/r5-test/test_run.py
 python3 -I tests/r5-util/test_pr_gather.py
+python3 -I tests/r5-aim/test_hook.py
 claude plugin validate .
 ```
 

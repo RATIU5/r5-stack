@@ -40,7 +40,7 @@ def changelog_version(plugin):
 
 marketplace = json.load(open(os.path.join(REPO, ".claude-plugin", "marketplace.json")))
 listed = {p["name"]: p["source"] for p in marketplace["plugins"]}
-expected = {"r5-bootstrap", "r5-code", "r5-odin", "r5-test", "r5-util"}
+expected = {"r5-aim", "r5-bootstrap", "r5-code", "r5-odin", "r5-test", "r5-util"}
 folders = {os.path.basename(d) for d in glob.glob(os.path.join(REPO, "plugins", "*")) if os.path.isdir(d)}
 expect("plugins: exact set", folders == expected)
 expect("marketplace: exact set", set(listed) == expected)

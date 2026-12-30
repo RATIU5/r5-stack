@@ -1,0 +1,29 @@
+{
+  "skill": "vet",
+  "test_cases": [
+    {
+      "input": "should we build this new feature?",
+      "should_trigger": true
+    },
+    {
+      "input": "research this idea against our principles and goals",
+      "should_trigger": true
+    },
+    {
+      "input": "is X actually faster? prove it cheaply",
+      "should_trigger": true
+    },
+    {
+      "input": "before we commit to this expensive change",
+      "should_trigger": true
+    },
+    {
+      "input": "fix the typo in the readme",
+      "should_trigger": false
+    },
+    {
+      "input": "write a unit test for the login function",
+      "should_trigger": false
+    }
+  ]
+}

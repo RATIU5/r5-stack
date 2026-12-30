@@ -1,0 +1,34 @@
+{
+  "skill": "principles",
+  "test_cases": [
+    {
+      "name": "create_from_scratch",
+      "input": "We are starting a new e-commerce site. Create design principles for it.",
+      "assertions": [
+        "Interviews for tradeoffs not values",
+        "Drafts 5-9 principles with IDs, rules, examples",
+        "Requires human sign-off before writing docs/PRINCIPLES.md",
+        "Uses stable P<n> IDs"
+      ]
+    },
+    {
+      "name": "apply_to_tradeoff",
+      "input": "Should we use a flexible abstraction or three concrete copies for the product variants?",
+      "assertions": [
+        "Loads docs/PRINCIPLES.md first",
+        "Names 1-3 relevant principles by ID",
+        "States the specific choice each pushes toward",
+        "Ends with required output naming principles and choices"
+      ]
+    },
+    {
+      "name": "gap_detection",
+      "input": "This new feature has no clear principle covering the latency vs accuracy tradeoff.",
+      "assertions": [
+        "Flags the gap explicitly",
+        "Makes a call and notes it as candidate principle",
+        "Does not invent a principle unilaterally"
+      ]
+    }
+  ]
+}
